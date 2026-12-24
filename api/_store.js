@@ -1,4 +1,4 @@
-const { put, get, list, del } = require("@vercel/blob");
+const { put, get, list } = require("@vercel/blob");
 
 // Mỗi lượt chơi là một file plays/<id>.json trong kho Vercel Blob riêng tư.
 const FOLDER = "plays/";
@@ -34,9 +34,4 @@ async function loadPlays() {
   return plays.filter(Boolean);
 }
 
-async function clearPlays() {
-  const files = await allFiles();
-  if (files.length) await del(files.map((f) => f.url));
-}
-
-module.exports = { savePlay, loadPlays, clearPlays };
+module.exports = { savePlay, loadPlays };

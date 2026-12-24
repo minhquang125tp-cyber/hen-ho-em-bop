@@ -11,12 +11,11 @@ App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọ
 
 ## Xem câu trả lời
 
-Mở `/results.html`, nhập mã bí mật. Trang tự cập nhật mỗi phút (bấm Xem để tải ngay), lượt mới nhất nằm trên cùng. Mỗi lựa chọn được lưu ngay khi bấm nên thoát giữa chừng vẫn còn.
+Mở `/results.html`. Trang này công khai, ai có link cũng xem được. Muốn xoá lịch sử thì xoá file trong kho Blob trên Vercel. Trang tự cập nhật mỗi phút (bấm Tải lại để xem ngay), lượt mới nhất nằm trên cùng. Mỗi lựa chọn được lưu ngay khi bấm nên thoát giữa chừng vẫn còn.
 
 Biến môi trường cần có trên Vercel (Project → Settings → Environment Variables):
 
 - `BLOB_READ_WRITE_TOKEN`: có sẵn khi nối kho Vercel Blob `hen-ho-em-bop-answers` (riêng tư) vào project.
-- `RESULTS_SECRET`: mã bí mật để xem kết quả. Chưa đặt thì trang kết quả bị khoá.
 
 ## Xem thử ở máy
 
