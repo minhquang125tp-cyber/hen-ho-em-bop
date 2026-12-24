@@ -53,7 +53,7 @@ const Music = (() => {
   // Dàn loa: từng bè -> bộ lọc -> chút vang -> chặn tiếng quá lớn.
   function makeRig(ctx, mix) {
     const out = ctx.createDynamicsCompressor(), vol = ctx.createGain(), tone = ctx.createBiquadFilter(), echo = ctx.createDelay(1), back = ctx.createGain(), wet = ctx.createGain(), bus = {};
-    out.threshold.value = -14; out.ratio.value = 5; vol.gain.value = 0.95; out.connect(vol).connect(ctx.destination);
+    out.threshold.value = -14; out.ratio.value = 5; vol.gain.value = 1.45; out.connect(vol).connect(ctx.destination);
     tone.type = "lowpass"; tone.frequency.value = MIX[mix].cut; tone.connect(out);
     echo.delayTime.value = (60 / BPM) * 0.75; back.gain.value = 0.3; wet.gain.value = 0.22;
     tone.connect(echo); echo.connect(back).connect(echo); echo.connect(wet).connect(out);
