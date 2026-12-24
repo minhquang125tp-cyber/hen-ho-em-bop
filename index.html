@@ -24,84 +24,66 @@
 
 <main class="app">
 
-  <!-- Screen 1: Invitation -->
+  <!-- Màn 1: lời chào + chọn quán -->
   <section class="screen" id="screen-invite">
-    <div class="card">
-      <canvas id="photo" width="150" height="104" role="img" aria-label="Tranh pixel hai đứa đội mũ Noel"></canvas>
-      <h1>Hiiiiii em,</h1>
-      <p class="lead">Noel rồiiii! Tối nay mình đi ăn nhaaa 🎄</p>
-      <div class="invite-actions">
-        <button class="btn btn-primary" id="btnYes">Okieeee 😍</button>
-        <button class="btn btn-ghost" id="btnBusy">Em bận rùi</button>
-        <button class="btn btn-ghost" id="btnLater">Hôm khác nha</button>
-      </div>
+    <header>
+      <h1>Hohohoooo<br>Merry Christmassss</h1>
+      <p class="lead">Hôm nay công túa muốn ăn gì nèe</p>
+    </header>
+    <div class="stand">
+      <div class="polaroids" id="restaurantList"></div>
+      <button class="btn-link" id="btnMore">Xem thêm quán khác</button>
       <p class="whisper">Em chọn gì là anh biết liền đó nha 👀</p>
     </div>
   </section>
 
-  <!-- Screen 2: Quiz -->
-  <section class="screen hidden" id="screen-quiz">
-    <div class="card">
-      <div class="progress">
-        <span id="quizStep">1</span>/3
-      </div>
-      <h2 id="quizQuestion">Câu hỏi</h2>
-      <div class="options" id="quizOptions"></div>
-      <button class="btn-link" id="btnQuizBack">Quay lại câu trước</button>
-    </div>
-  </section>
-
-  <!-- Screen 3: Choose restaurant -->
-  <section class="screen hidden" id="screen-restaurants">
-    <div class="card card-wide">
-      <div class="progress">2/3</div>
-      <h2>Tối nay mình ăn ở đâu nè?</h2>
-      <p class="lead small">Vuốt ngang để xem thêm hình nha</p>
-      <div class="places" id="restaurantList"></div>
-      <button class="btn-link" id="btnBackVibe">Quay lại câu trước</button>
-    </div>
-  </section>
-
-  <!-- Screen 4: Dinner confirmed -->
+  <!-- Màn 2: chốt quán ăn -->
   <section class="screen hidden" id="screen-confirm">
-    <div class="card card-wide">
-      <p class="lead">Bingoooo! Hẹn gặp em tối nay ở...</p>
-      <a class="confirm-hero" id="confirmHero" target="_blank" rel="noopener">
-        <img class="hero-photo" id="confirmPhoto" alt="">
-        <span class="hero-name" id="confirmRestaurant"></span>
-        <span class="hero-tag" id="confirmTag"></span>
-        <span class="hero-map">Xem đường đi 📍</span>
-      </a>
+    <header><h2>Bingoooo!<br>Hẹn gặp em tối nay ở...</h2></header>
+    <div class="stand">
+      <article class="place">
+        <div class="strip" id="confirmPhotos" tabindex="0" role="group" aria-label="Hình quán"></div>
+        <div class="place-info">
+          <span><strong id="confirmRestaurant"></strong><small id="confirmTag"></small></span>
+          <a id="confirmMap" target="_blank" rel="noopener">Xem đường đi 📍</a>
+        </div>
+      </article>
       <button class="btn btn-primary" id="btnGoRound2">Đi chơi tiếp nha? 🍻</button>
       <button class="btn-link" id="btnChangeRestaurant">Đổi quán khác</button>
     </div>
   </section>
 
-  <!-- Screen 5: Choose round 2 spot -->
-  <section class="screen hidden" id="screen-round2">
-    <div class="card card-wide">
-      <h2>Ăn xong mình ghé đâu tiếp đây? 🥂</h2>
-      <div class="places" id="round2List"></div>
+  <!-- Màn 3: câu hỏi -->
+  <section class="screen hidden" id="screen-quiz">
+    <header><h2 id="quizQuestion">Câu hỏi</h2></header>
+    <div class="stand">
+      <div class="options" id="quizOptions"></div>
+      <button class="btn-link" id="btnQuizBack">Quay lại</button>
     </div>
   </section>
 
-  <!-- Screen 6: Final plan -->
+  <!-- Màn 4: chọn chỗ đi tiếp -->
+  <section class="screen hidden" id="screen-round2">
+    <header><h2>Ăn xong mình ghé đâu tiếp đây?</h2></header>
+    <div class="stand"><div class="polaroids" id="round2List"></div></div>
+  </section>
+
+  <!-- Màn 5: chốt kèo -->
   <section class="screen hidden" id="screen-final">
-    <div class="card">
-      <h1>Chốt kèo tối nay!</h1>
+    <header><h1>Chốt kèo tối nay!</h1></header>
+    <div class="stand">
       <div class="ticket">
         <a class="ticket-row" id="finalRestaurant" target="_blank" rel="noopener"></a>
         <a class="ticket-row" id="finalRound2" target="_blank" rel="noopener"></a>
+        <p class="note">Anh sẽ qua đón công túa, hôm nay em xinh lắm 💖</p>
+        <p class="save-status" id="saveStatus" role="status"></p>
       </div>
-      <p class="note">Anh sẽ qua đón công túa, hôm nay em xinh lắm 💖</p>
-      <p class="save-status" id="saveStatus" role="status"></p>
       <button class="btn btn-primary" id="btnReplay">Xem lại phim 🎬</button>
       <button class="btn-link" id="btnRestart">Chọn lại từ đầu</button>
     </div>
   </section>
 
 </main>
-<canvas id="perch" width="150" height="52" aria-hidden="true"></canvas>
 
 </div>
 

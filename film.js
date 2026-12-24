@@ -231,7 +231,7 @@ const Film = (() => {
   for (const n of ["prince", "princess"]) { faces[n] = new Image(); faces[n].src = `images/film/${n}.png`; }
 
   /* ---------- Cảnh nền ---------- */
-  let W = 0, H = 0, G = 0, K = 1, bg = {};
+  let W = 0, H = 0, G = 0, K = 1, bg = {}, appBg = {};
   function bands(c, cols, y0, y1) { const h = (y1 - y0) / cols.length; cols.forEach((k, i) => rect(c, 0, y0 + i * h, c.canvas.width, h + 1, k)); }
   function tile(name, w, h, paint) {
     if (!bg[name] || !faces.prince.complete || !faces.princess.complete) { const e = canvas(w, h); paint(e.getContext("2d"), w, h); bg[name] = e; }
@@ -317,10 +317,10 @@ const Film = (() => {
   }
 
   /* ---------- Phố đêm Noel ---------- */
-  function night(c, t, off, plain) {
+  function night(c, t, off, plain, noMoon) {
     bands(c, ["#171238", "#201745", "#2c1d54", "#3d2663", "#573271", "#79427c"], 0, G);
     for (let i = 0; i < 46; i++) if (hash(i + 5) > 0.3 || Math.sin(t * 3 + i) > 0) rect(c, hash(i) * W, hash(i + 20) * G * 0.6, 1, 1, "#ffe9c4");
-    ell(c, W * 0.76, H * 0.15, 17, 17, "#fff2c9"); ell(c, W * 0.76 - 5, H * 0.15 - 3, 4, 3, "#ecd8a4"); ell(c, W * 0.76 + 5, H * 0.15 + 6, 3, 2, "#ecd8a4");
+    if (!noMoon) { ell(c, W * 0.76, H * 0.15, 17, 17, "#fff2c9"); ell(c, W * 0.76 - 5, H * 0.15 - 3, 4, 3, "#ecd8a4"); ell(c, W * 0.76 + 5, H * 0.15 + 6, 3, 2, "#ecd8a4"); }
     if (plain) return;
     const hh = Math.min(G * 0.62, 170);
     scroll(c, tile("n1", 340, hh, (g, w, h) => {
@@ -354,25 +354,19 @@ const Film = (() => {
 
   /* ---------- Chân dung cận cảnh ---------- */
   const PW = 140, PH = 170;
-  function portrait(name, blink, santa) {
-    const key = "p" + name + blink + !!santa;
+  function portrait(name, blink) {
+    const key = "p" + name + blink;
     return tile(key, PW, PH, (g) => {
       if (name === "prince") {
-        if (santa) { poly(g, [[8, 170], [14, 134], [44, 119], [96, 119], [126, 134], [132, 170]], "#454a54"); for (let i = 0; i < 60; i++) rect(g, 14 + hash(i) * 112, 128 + hash(i + 2) * 42, 3, 1, i % 2 ? "#5a606c" : "#30343d"); poly(g, [[50, 122], [90, 122], [82, 170], [58, 170]], "#e3bcc2"); }
-        else {
         poly(g, [[4, 170], [8, 134], [40, 119], [100, 119], [132, 134], [136, 170]], "#7d1430");
         poly(g, [[14, 170], [18, 134], [46, 120], [94, 120], [122, 134], [126, 170]], "#c62742");
-        }
         poly(g, [[53, 104], [88, 104], [90, 124], [70, 134], [51, 124]], "#c08560"); poly(g, [[53, 104], [88, 104], [84, 113], [58, 113]], "#a56c4a");
-        if (santa) { poly(g, [[46, 118], [54, 112], [60, 132], [54, 146]], "#30343d"); poly(g, [[95, 118], [87, 112], [81, 132], [87, 146]], "#30343d"); }
-        else {
         poly(g, [[44, 118], [54, 113], [70, 132], [86, 113], [97, 118], [74, 146], [66, 146]], "#f3e7d2");
         rect(g, 68, 142, 5, 28, "#ffd23f"); for (const x of [18, 100]) { rect(g, x, 132, 24, 5, "#ffd23f"); for (let i = 0; i < 24; i += 4) rect(g, x + i, 137, 2, 5, "#e09a1e"); }
         for (const y of [150, 162]) { rect(g, 56, y, 4, 4, "#ffd23f"); rect(g, 81, y, 4, 4, "#ffd23f"); }
-        }
         g.drawImage(faces.prince, 35, 14);
         if (blink) for (const [x, y] of [[59, 72], [80, 71]]) { rect(g, x - 5, y - 2, 11, 4, "#dda27c"); rect(g, x - 5, y + 1, 11, 1, "#2a1420"); }
-        santa ? santaHat(g, 70, 35, 27) : bigCrown(g, 70, 27, 23);
+        bigCrown(g, 70, 27, 23);
       } else {
         poly(g, [[48, 52], [38, 84], [26, 122], [22, 170], [66, 170], [66, 92]], "#17131f"); line(g, 38, 96, 30, 150, 2, "#38344c"); line(g, 46, 100, 42, 150, 2, "#25202f");
         poly(g, [[64, 84], [88, 92], [84, 112], [92, 134], [58, 134], [64, 112]], "#e8b898"); poly(g, [[64, 90], [88, 94], [84, 106], [66, 102]], "#cf9a7c");
@@ -381,7 +375,7 @@ const Film = (() => {
         poly(g, [[48, 112], [104, 112], [112, 128], [96, 138], [52, 138], [42, 126]], "#1f55c4"); poly(g, [[46, 122], [108, 120], [110, 126], [50, 130]], "#163f96"); poly(g, [[82, 132], [100, 132], [104, 166], [86, 168]], "#1f55c4"); for (let i = 0; i < 5; i++) rect(g, 86 + i * 4, 164, 2, 6, "#5b8cf0");
         g.drawImage(faces.princess, 34, 30);
         if (blink) { poly(g, [[73, 61], [83, 61], [83, 67], [73, 67]], "#efc4a8"); rect(g, 73, 66, 10, 1, "#2a1420"); poly(g, [[92, 57], [99, 57], [99, 63], [92, 63]], "#efc4a8"); rect(g, 92, 62, 7, 1, "#2a1420"); }
-        santa ? santaHat(g, 78, 43, 25) : bigCrown(g, 79, 37, 19);
+        bigCrown(g, 79, 37, 19);
       }
     });
   }
@@ -417,7 +411,7 @@ const Film = (() => {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), vw = innerWidth, vh = innerHeight;
     K = Math.max(1, R(Math.min(vw / 190, vh / 300) * dpr));
     view.width = R(vw * dpr); view.height = R(vh * dpr);
-    W = Math.ceil(view.width / K); H = Math.ceil(view.height / K); G = R(H * 0.76); css = K / dpr; bg = {};
+    W = Math.ceil(view.width / K); H = Math.ceil(view.height / K); G = R(H * 0.76); css = K / dpr; bg = {}; appBg = {};
     lo = canvas(W, H); buf = canvas(W, H); lc = lo.getContext("2d"); lc.imageSmoothingEnabled = false;
   }
   function show() {
@@ -467,7 +461,7 @@ const Film = (() => {
   const STRIPS = 10;
   let sheet = null;
   function buildSheet() {
-    backdrop(1); drawPhoto(1);
+    pose(); backdrop(1);
     const w = innerWidth / STRIPS;
     sheet = document.createElement("div");
     sheet.id = "sheet"; sheet.inert = true; sheet.setAttribute("aria-hidden", "true");
@@ -480,7 +474,7 @@ const Film = (() => {
       strip.style.cssText = `left:${i ? w : 0}px;width:${w}px`;
       page.style.cssText = `left:${-i * w}px;width:${innerWidth}px`;
       for (const kid of world.children) page.append(kid.cloneNode(true));
-      page.querySelectorAll(".screen.hidden, #perch").forEach((e) => e.remove());
+      page.querySelectorAll(".screen.hidden").forEach((e) => e.remove());
       page.querySelectorAll("canvas").forEach((e) => e.getContext("2d").drawImage($(e.id), 0, 0));
       page.querySelector("#sceneBg").style.height = innerHeight + "px";
       front.append(page, document.createElement("i")); back.append(document.createElement("i"));
@@ -585,63 +579,61 @@ const Film = (() => {
     ], () => { world.animate([{ opacity: 0 }, { opacity: 1 }], 600); });
   }
 
-  /* ---------- Đêm Noel phía sau app ---------- */
-  const scene = $("sceneBg"), perch = $("perch"), photo = $("photo");
+  /* ---------- Đêm Noel phía sau app: cây thông và hai đứa đứng trên tuyết ---------- */
+  const scene = $("sceneBg");
+  let couple = "horse"; // "horse": cưỡi ngựa, "bikes": đạp xe
+  let stage = { ground: 0, sky: 0 };
+  // Đo khoảng trống giữa chữ và các lựa chọn để đặt hai đứa vừa khít, không bị che.
+  function pose(name) {
+    if (name) couple = name;
+    if (!W) resize();
+    const open = document.querySelector("#world .screen:not(.hidden)"), y = (e, side) => (e.getBoundingClientRect()[side] + scrollY) / css;
+    const sky = y(open.querySelector("header"), "bottom"), top = y(open.querySelector(".stand"), "top");
+    const roomy = W > 300 || top - sky > 104;
+    stage = { ground: R(roomy ? clamp(top - 21, H * 0.36, H * 0.62) : H * 0.55), sky, couple: roomy };
+    appBg = {};
+  }
   function backdrop(t) {
     if (scene.width !== W || scene.height !== H) { scene.width = W; scene.height = H; }
-    const c = scene.getContext("2d");
-    night(c, t, 24);
-    const wide = W > 300, h = Math.min(G * 0.8, 250);
-    bigTree(c, wide ? W * 0.17 : W * 0.1, G + 10, h, t); bigTree(c, wide ? W * 0.84 : W * 0.93, G + 10, h * 0.86, t + 2);
-    // Dây đèn giăng trên cao
+    const c = scene.getContext("2d"), keep = [G, bg];
+    G = stage.ground || R(H * 0.55); bg = appBg;
+    night(c, t, 24, false, true);
+    const wide = W > 300, h = clamp(G - stage.sky - 16, 70, 170);
+    if (wide) { bigTree(c, W * 0.85, G + 6, h, t + 2); }
+    // Cưỡi ngựa thì cây đứng lệch sang bên để không lộ gốc giữa chân ngựa.
+    const mid = wide ? W * 0.17 : W / 2; // màn hình rộng: hai đứa đứng bên trái, chữ ở giữa
+    const riding = stage.couple && couple === "horse";
+    if (!wide) bigTree(c, riding ? W * 0.84 : W / 2, G + 4, h, t);
     for (let r = 0; r < 2; r++) for (let x = 0; x < W; x += 9) {
-      const y = 9 + r * 13 + Math.abs(Math.sin(((x + r * 40) / 88) * Math.PI)) * 13;
+      const y = 3 + r * 7 + Math.abs(Math.sin(((x + r * 40) / 88) * Math.PI)) * 9;
       rect(c, x, y, 9, 1, "#120d28"); const i = R(x / 9) + r, on = Math.sin(t * 4 + i * 1.9) > -0.3;
       rect(c, x + 3, y + 1, 3, 4, on ? ["#ffd23f", "#ff4d5e", "#6be08a", "#7be0ff"][i % 4] : "#4a3a5c");
     }
-    snow(c, t, wide ? 120 : 70);
-  }
-  function santaHat(g, x, y, r, sway = 0) {
-    poly(g, [[x - r, y], [x - r * 0.5, y - r * 0.95], [x + r * 0.3, y - r * 1.25], [x + r * 1.15 + sway, y - r * 0.35], [x + r * 0.75, y - r * 0.55], [x + r, y]], "#d8283f");
-    poly(g, [[x - r * 0.4, y - 1], [x - r * 0.1, y - r * 0.9], [x + r * 0.3, y - r * 1.1], [x + r * 0.2, y - 1]], "#f04a5c");
-    const b = Math.max(2, R(r * 0.17)); ell(g, x, y, r + 1, b, "#ffffff"); rect(g, x - r, y + b - 1, r * 2, 1, "#cfd6ea");
-    ell(g, x + r * 1.15 + sway, y - r * 0.28, b + 1, b + 1, "#ffffff");
-  }
-  // Hai đứa ló đầu lên trên mép thẻ.
-  function drawPerch(t) {
-    const c = perch.getContext("2d"), B = perch.height; c.clearRect(0, 0, perch.width, B);
-    const bust = (x, head, coat, coat2, extra, skin, k) => figure(c, x, B + R(Math.sin(t * 2.2 + k) * 1.5) + 3, (g) => {
-      poly(g, [[-14, 0], [-13, -11], [-7, -15], [7, -15], [13, -11], [14, 0]], coat); line(g, -9, -10, -10, 0, 1, coat2); line(g, 9, -10, 10, 0, 1, coat2);
-      extra(g); head(g); santaHat(g, 0, -34, 11, Math.sin(t * 3 + k)); rect(g, -15, -6, 5, 5, skin); rect(g, 11, -6, 5, 5, skin);
-    });
-    poly(c, [[62, B], [75, B - 20], [88, B]], "#195c42"); poly(c, [[65, B - 12], [75, B - 32], [85, B - 12]], "#237a52"); ell(c, 75, B - 33, 2, 2, "#ffe27a");
-    for (let i = 0; i < 9; i++) rect(c, 67 + hash(i) * 14, B - 4 - hash(i + 4) * 20, 2, 2, Math.sin(t * 5 + i) > -0.2 ? ["#ffd23f", "#ff4d5e", "#7be0ff"][i % 3] : "#1f6b4a");
-    bust(43, (g) => headHim(g, -1, -25, { blink: t % 3.2 < 0.15 }), HIM.coat, HIM.coat2, (g) => rect(g, -4, -15, 8, 6, HIM.shirt), SKIN_M, 0);
-    bust(107, (g) => headHer(g, -2, -25, { glasses: 1, blink: t % 2.7 < 0.15 }), "#f6f1ea", "#d6cdc6", (g) => { rect(g, -8, -16, 16, 5, "#1f55c4"); }, SKIN_F, 1.6);
-    heart(c, 75, B - 42 + R(Math.sin(t * 4)), 1, "#ff4d6d");
-  }
-  function drawPhoto(t) {
-    const c = photo.getContext("2d"), w = photo.width, h = photo.height;
-    rect(c, 0, 0, w, h, "#241746"); rect(c, 0, h * 0.5, w, h, "#3a2259");
-    for (let i = 0; i < 30; i++) { const r = 3 + hash(i) * 7; ell(c, hash(i + 3) * w, hash(i + 9) * h, r, r, ["#8a3f4e", "#b9803f", "#2f6b52", "#54408c"][i % 4]); }
-    for (let x = 0; x < w; x += 10) { const y = 4 + Math.abs(Math.sin((x / 50) * Math.PI)) * 7; rect(c, x, y, 10, 1, "#120d28"); rect(c, x + 3, y + 1, 3, 4, Math.sin(t * 4 + x) > -0.3 ? ["#ffd23f", "#ff4d5e", "#6be08a", "#7be0ff"][(x / 10) % 4] : "#4a3a5c"); }
-    c.drawImage(portrait("princess", t % 2.6 > 2.45 ? 1 : 0, true), -30, R(-7 + Math.sin(t * 2)));
-    c.drawImage(portrait("prince", t % 3.1 > 2.95 ? 1 : 0, true), 37, R(-3 + Math.sin(t * 2 + 1.4)));
-    for (let i = 0; i < 26; i++) rect(c, mod(hash(i) * w + Math.sin(t + i) * 5, w), mod(hash(i + 40) * h + t * 16, h), i % 3 ? 1 : 2, i % 3 ? 1 : 2, "#fff");
+    if (!stage.couple) { /* màn nhiều nội dung: chỉ để cây thông */ }
+    else if (couple === "horse") {
+      horse(c, mid - 4, G + 14, 0, false, (g) => { princessRide(g, -14, t); princeRide(g, 5, t); }, t);
+      hearts(c, mid - 6, G - 98, t * 0.6, 4, 24);
+    } else {
+      bike(c, mid - 36, G + 12, 0.4, "him", HIM, t); bike(c, mid + 38, G + 15, 0.4, "her", HER[2], t + 1);
+      hearts(c, mid, G - 86, t * 0.6, 4, 26);
+    }
+    snow(c, t, wide ? 120 : 60);
+    [G, bg] = keep;
   }
   function ambient() {
     const draw = () => {
       if (document.hidden || document.body.classList.contains("filming")) return;
       const t = calm ? 1 : performance.now() / 1000;
-      backdrop(t); if (perch.offsetParent) drawPerch(t); if (photo.offsetParent) drawPhoto(t);
+      backdrop(t);
     };
     if (!W) resize();
-    addEventListener("resize", () => { if (!stop) resize(); draw(); });
+    addEventListener("resize", () => { if (!stop) resize(); pose(); draw(); });
+    if (document.fonts) document.fonts.ready.then(() => { pose(); draw(); });
     draw(); setInterval(draw, calm ? 1000 : 90);
   }
 
   return {
-    intro, noel, ambient,
+    intro, noel, ambient, pose,
     // Dùng khi chạy thử: vẽ đúng một khoảnh khắc.
     test: { manual: () => { manual = true; }, at: (t) => frame(t) },
   };

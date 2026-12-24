@@ -5,6 +5,7 @@
 const maps = (name) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " Hồ Chí Minh");
 const pics = (slug, n) => Array.from({ length: n }, (_, i) => `images/quan/${slug}-${i + 1}.jpg`);
 
+const SHOW_FIRST = 3; // số quán hiện sẵn, còn lại nằm trong "Xem thêm quán khác"
 const RESTAURANTS = [
   { name: "Captain Phook", tag: "Beef Steak", emoji: "🥩", photos: pics("captain-phook", 2), mapUrl: "https://maps.app.goo.gl/AonKQuPWFscAKs6m6" },
   { name: "Phê Men", tag: "Bakehouse & Eatery", emoji: "🥖", photos: pics("phe-men", 4), mapUrl: maps("Phê Men Bakehouse & Eatery") },
@@ -24,17 +25,6 @@ const ROUND2_PLACES = [
 
 const QUIZ = [
   {
-    step: 1,
-    question: "Hôm nay tâm trạng em thế nàooo",
-    key: "vibe",
-    next: () => { renderRestaurants(); showScreen("restaurants"); },
-    options: [
-      { label: "Em muốn riêng tư thui", emoji: "🕯️", value: "cozy" },
-      { label: "Dui lên quẩy lênnnnn", emoji: "🎶", value: "lively" },
-    ],
-  },
-  {
-    step: 3,
     question: "Ăn xong mình đi chơi tiếp nha?",
     key: "round2",
     back: () => showScreen("confirm"),
@@ -127,7 +117,6 @@ let chosenRestaurant = null;
 const screens = {
   invite: document.getElementById("screen-invite"),
   quiz: document.getElementById("screen-quiz"),
-  restaurants: document.getElementById("screen-restaurants"),
   confirm: document.getElementById("screen-confirm"),
   round2: document.getElementById("screen-round2"),
   final: document.getElementById("screen-final"),
@@ -136,33 +125,11 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
-  // Hai đứa ló đầu trên thẻ đang mở (màn mời đã có hình lớn).
-  if (name !== "invite") screens[name].querySelector(".card").prepend(document.getElementById("perch"));
   window.scrollTo(0, 0);
+  Film.pose(name === "quiz" || name === "round2" ? "bikes" : "horse");
 }
 
-/* ---------- Screen 1: Invitation ---------- */
-document.getElementById("btnYes").addEventListener("click", () => {
-  quizIndex = 0;
-  save({ stage: "quiz" });
-  renderQuizStep();
-  showScreen("quiz");
-});
-
-// Các lựa chọn "từ chối" né chuột/tap, không bao giờ bấm trúng được.
-function dodge(el) {
-  const area = el.parentElement;
-  const yes = document.getElementById("btnYes");
-  const maxX = (area.clientWidth - el.offsetWidth) / 2;
-  // Không nhảy lên che nút "Okieeee", cũng không rơi khỏi khung.
-  const minY = yes.offsetTop + yes.offsetHeight + 10 - el.offsetTop;
-  const maxY = area.clientHeight - el.offsetHeight - 4 - el.offsetTop;
-  const x = (Math.random() < 0.5 ? -1 : 1) * maxX * (0.4 + Math.random() * 0.6);
-  const y = minY + Math.random() * Math.max(0, maxY - minY);
-  el.style.transform = `translate(${x}px, ${y}px)`;
-}
-
-// Đếm số lần em ấy bấm "từ chối", gộp lại rồi mới gửi.
+// Đếm số lần em ấy bấm "đi về thui", gộp lại rồi mới gửi.
 let refusalTimer = null;
 function countRefusal(kind) {
   play.refusals[kind]++;
@@ -170,23 +137,8 @@ function countRefusal(kind) {
   refusalTimer = setTimeout(() => save({}), 800);
 }
 
-[["btnBusy", "busy"], ["btnLater", "later"]].forEach(([id, kind]) => {
-  const btn = document.getElementById(id);
-  btn.addEventListener("mouseenter", () => dodge(btn));
-  btn.addEventListener("touchstart", (e) => {
-    e.preventDefault();
-    countRefusal(kind);
-    dodge(btn);
-  }, { passive: false });
-  btn.addEventListener("click", (e) => {
-    e.preventDefault();
-    countRefusal(kind);
-    dodge(btn);
-  });
-});
-
-/* ---------- Screen 2: Quiz ---------- */
-// Option "sai" trong quiz rung lắc báo sai, khác với hiệu ứng né chuột ở màn mời.
+/* ---------- Câu hỏi ---------- */
+// Lựa chọn "sai" chỉ rung lắc chứ không cho chọn.
 function shake(el) {
   el.classList.remove("shake");
   void el.offsetWidth; // restart animation nếu bấm liên tục
@@ -195,7 +147,6 @@ function shake(el) {
 
 function renderQuizStep() {
   const step = QUIZ[quizIndex];
-  document.getElementById("quizStep").textContent = step.step;
   document.getElementById("quizQuestion").textContent = step.question;
 
   document.getElementById("btnQuizBack").classList.toggle("hidden", !step.back);
@@ -215,7 +166,7 @@ function renderQuizStep() {
     } else {
       btn.addEventListener("click", () => {
         answers[step.key] = opt.value;
-        save({ vibe: answers.vibe, round2Answer: answers.round2 });
+        save({ round2Answer: answers.round2 });
         step.next();
       });
     }
@@ -225,56 +176,51 @@ function renderQuizStep() {
 
 document.getElementById("btnQuizBack").addEventListener("click", () => QUIZ[quizIndex].back());
 
-/* ---------- Danh sách quán có hình vuốt ngang, dùng chung cho quán ăn & chỗ đi tiếp ---------- */
+/* ---------- Hàng ảnh polaroid, dùng chung cho quán ăn & chỗ đi tiếp ---------- */
 function renderPlaces(listId, items, onSelect, badge) {
   const list = document.getElementById(listId);
   list.innerHTML = "";
   items.forEach((it, i) => {
-    const card = document.createElement("article");
-    card.className = "place";
-    card.innerHTML = `
-      ${badge && i === 0 ? `<span class="badge-suggest">${badge}</span>` : ""}
-      <div class="strip" ${it.photos.length > 1 ? `tabindex="0" role="group" aria-label="Hình ${it.name}"` : ""}>
-        ${it.photos.map((p, k) => `<img src="${p}" alt="${it.name}, hình ${k + 1}" ${i || k ? 'loading="lazy"' : ""}>`).join("")}
-      </div>
-      <div class="place-info">
-        <span><strong>${it.emoji} ${it.name}</strong><small>${it.tag}</small></span>
-        <button class="btn btn-primary" aria-label="Chọn ${it.name}">Chọn</button>
-      </div>`;
-    card.querySelector("button").addEventListener("click", () => onSelect(it));
-    list.appendChild(card);
+    const btn = document.createElement("button");
+    btn.className = "polaroid";
+    btn.innerHTML = `${badge && i === 0 ? `<em>${badge}</em>` : ""}<img src="${it.photos[0]}" alt=""><strong>${it.name}</strong><small>${it.tag}</small>`;
+    btn.addEventListener("click", () => onSelect(it));
+    list.appendChild(btn);
   });
 }
 
-/* ---------- Screen 3: Chọn quán ăn ---------- */
-function renderRestaurants() {
-  renderPlaces("restaurantList", RESTAURANTS, selectRestaurant);
+/* ---------- Chọn quán ăn ---------- */
+function renderRestaurants(all) {
+  renderPlaces("restaurantList", all ? RESTAURANTS : RESTAURANTS.slice(0, SHOW_FIRST), selectRestaurant);
+  document.getElementById("restaurantList").classList.toggle("many", !!all);
+  document.getElementById("btnMore").classList.toggle("hidden", all || RESTAURANTS.length <= SHOW_FIRST);
 }
-document.getElementById("btnBackVibe").addEventListener("click", () => { quizIndex = 0; renderQuizStep(); showScreen("quiz"); });
+document.getElementById("btnMore").addEventListener("click", () => { renderRestaurants(true); Film.pose(); });
 
 function selectRestaurant(r) {
   chosenRestaurant = r;
   save({ stage: "restaurant", restaurant: { name: r.name, tag: r.tag } });
-  document.getElementById("confirmPhoto").src = r.photos[0];
-  document.getElementById("confirmPhoto").alt = r.name;
-  document.getElementById("confirmRestaurant").textContent = `${r.emoji} ${r.name}`;
+  const strip = document.getElementById("confirmPhotos");
+  strip.innerHTML = r.photos.map((p, i) => `<img src="${p}" alt="${r.name}, hình ${i + 1}">`).join("");
+  strip.scrollLeft = 0;
+  document.getElementById("confirmRestaurant").textContent = r.name;
   document.getElementById("confirmTag").textContent = r.tag;
-  document.getElementById("confirmHero").href = r.mapUrl;
+  document.getElementById("confirmMap").href = r.mapUrl;
   showScreen("confirm");
 }
 
-document.getElementById("btnChangeRestaurant").addEventListener("click", () => showScreen("restaurants"));
+document.getElementById("btnChangeRestaurant").addEventListener("click", () => showScreen("invite"));
 
 /* ---------- Screen 5: Chọn chỗ round 2 ---------- */
 document.getElementById("btnGoRound2").addEventListener("click", () => {
-  quizIndex = 1;
+  quizIndex = 0;
   renderQuizStep();
   showScreen("quiz");
 });
 
 function renderRound2() {
   const fits = (p) => (p.match === answers.round2 ? 0 : 1);
-  renderPlaces("round2List", [...ROUND2_PLACES].sort((a, b) => fits(a) - fits(b)), selectRound2, "Đúng gu em nè 💗");
+  renderPlaces("round2List", [...ROUND2_PLACES].sort((a, b) => fits(a) - fits(b)), selectRound2, "Đúng gu em");
 }
 
 function fillTicket(id, label, p) {
@@ -299,15 +245,15 @@ document.getElementById("btnReplay").addEventListener("click", () => Film.noel(c
 
 /* ---------- Screen 6: Restart ---------- */
 document.getElementById("btnRestart").addEventListener("click", () => {
-  answers.vibe = answers.round2 = undefined;
+  answers.round2 = undefined;
   chosenRestaurant = null;
   newPlay();
-  document.getElementById("btnBusy").style.transform = "";
-  document.getElementById("btnLater").style.transform = "";
+  renderRestaurants();
   showScreen("invite");
 });
 
 newPlay();
 flush();
+renderRestaurants();
 Film.ambient();
 Film.intro();
