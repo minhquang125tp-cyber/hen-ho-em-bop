@@ -96,7 +96,9 @@ button:focus-visible, a:focus-visible, .strip:focus-visible { outline: 3px solid
 #gate p { margin: 0 0 16px; font-size: 31px; line-height: 1.05; }
 .waiting #gate { display: block; }
 .waiting #filmSkip { display: none !important; }
-#soundToggle { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: 8px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; box-shadow: 0 4px 0 0 var(--ink); cursor: pointer; }
+#soundToggle { position: fixed; z-index: 7; top: max(5px, env(safe-area-inset-top)); left: 6px; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; box-shadow: 0 4px 0 0 var(--ink); cursor: pointer; }
+#soundToggle::after { content: ""; position: absolute; inset: -8px; }
+#soundToggle svg { width: 22px; height: 22px; }
 #soundToggle[hidden], #soundToggle .off, #soundToggle[aria-pressed="true"] .on { display: none; }
 #soundToggle[aria-pressed="true"] .off { display: inline; }
 #filmCaption.top { bottom: auto; top: max(72px, 10vh); }
