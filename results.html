@@ -91,12 +91,18 @@ async function load() {
       again = false;
       $("state").textContent = "Chưa đặt RESULTS_SECRET trên Vercel.";
     } else {
-      $("state").textContent = "Server không đọc được kho lưu trữ (Redis). Kiểm tra lại trên Vercel nhé.";
+      $("state").textContent = "Server không đọc được kho lưu trữ (Vercel Blob). Kiểm tra lại trên Vercel nhé.";
     }
   } catch (e) {
     $("state").textContent = "Không kết nối được, đang thử lại...";
   }
-  if (again) timer = setTimeout(load, 10000);
+  if (again) timer = setTimeout(tick, 60000);
+}
+
+// Mỗi lần tải tốn một ít hạn mức miễn phí, nên chỉ tự tải khi đang mở trang.
+function tick() {
+  if (document.hidden) timer = setTimeout(tick, 5000);
+  else load();
 }
 
 function el(tag, text, cls) {

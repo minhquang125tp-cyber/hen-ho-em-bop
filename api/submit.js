@@ -1,18 +1,6 @@
-const { withRedis, PLAYS } = require("./_store");
+const { savePlay } = require("./_store");
 
-const MAX_PLAYS = 300;
 const STAGES = ["started", "quiz", "restaurant", "done"];
-
-// Chỉ ghi khi bản mới hơn bản đang có, để request tới trễ không đè mất câu trả lời mới.
-const SAVE = `
-local old = redis.call('HGET', KEYS[1], ARGV[1])
-if old then
-  if cjson.decode(old).version >= tonumber(ARGV[3]) then return 0 end
-elseif redis.call('HLEN', KEYS[1]) >= tonumber(ARGV[4]) then
-  return -1
-end
-redis.call('HSET', KEYS[1], ARGV[1], ARGV[2])
-return 1`;
 
 const text = (v) => (typeof v === "string" && v ? v.slice(0, 80) : null);
 const place = (p) => (p && text(p.name) ? { name: text(p.name), tag: text(p.tag) } : null);
@@ -41,10 +29,7 @@ module.exports = async (req, res) => {
   };
 
   try {
-    const saved = await withRedis((c) =>
-      c.eval(SAVE, { keys: [PLAYS], arguments: [record.id, JSON.stringify(record), String(record.version), String(MAX_PLAYS)] })
-    );
-    if (saved === -1) return res.status(507).json({ error: "Storage full" });
+    await savePlay(record);
     res.status(200).json({ ok: true });
   } catch (err) {
     console.error("submit:", err.message);

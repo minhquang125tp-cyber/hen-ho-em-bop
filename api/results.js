@@ -1,4 +1,4 @@
-const { withRedis, PLAYS, LEGACY } = require("./_store");
+const { loadPlays, clearPlays } = require("./_store");
 
 module.exports = async (req, res) => {
   if (req.method !== "GET" && req.method !== "DELETE") return res.status(405).json({ error: "Method not allowed" });
@@ -10,16 +10,12 @@ module.exports = async (req, res) => {
 
   res.setHeader("Cache-Control", "no-store");
   try {
-    const submissions = await withRedis(async (c) => {
-      if (req.method === "DELETE") {
-        await c.del([PLAYS, LEGACY]);
-        return [];
-      }
-      const plays = Object.values(await c.hGetAll(PLAYS)).map((s) => JSON.parse(s));
-      const old = (await c.lRange(LEGACY, 0, -1)).map((s) => ({ stage: "done", ...JSON.parse(s) }));
-      return [...plays, ...old].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
-    });
-    res.status(200).json({ submissions });
+    if (req.method === "DELETE") {
+      await clearPlays();
+      return res.status(200).json({ submissions: [] });
+    }
+    const plays = await loadPlays();
+    res.status(200).json({ submissions: plays.sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1)) });
   } catch (err) {
     console.error("results:", err.message);
     res.status(500).json({ error: "Failed to load" });
