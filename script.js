@@ -2,15 +2,13 @@
    DANH SÁCH QUÁN ĂN TỐI: SỬA Ở ĐÂY!
    photos: hình đầu tiên cũng là hình ở màn chốt kèo.
    ============================================================ */
-const maps = (name) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " Hồ Chí Minh");
 const pics = (slug, n) => Array.from({ length: n }, (_, i) => `images/quan/${slug}-${i + 1}.jpg`);
 
-const SHOW_FIRST = 3; // số quán hiện sẵn, còn lại nằm trong "Xem thêm quán khác"
 const RESTAURANTS = [
-  { name: "Captain Phook", tag: "Beef Steak", emoji: "🥩", photos: pics("captain-phook", 2), mapUrl: "https://maps.app.goo.gl/AonKQuPWFscAKs6m6" },
-  { name: "Phê Men", tag: "Bakehouse & Eatery", emoji: "🥖", photos: pics("phe-men", 4), mapUrl: maps("Phê Men Bakehouse & Eatery") },
-  { name: "Cee's Eatery", tag: "Eatery", emoji: "🍽️", photos: pics("cees", 3), mapUrl: maps("Cee's Eatery") },
-  { name: "Tables 157", tag: "Dine. Wine. Share", emoji: "🍷", photos: ["images/quan/tables-2.jpg", "images/quan/tables-3.jpg", "images/quan/tables-1.jpg"], mapUrl: maps("Tables 157 Dine Wine Share") },
+  { name: "Captain Phook", tag: "Beef Steak", emoji: "🥩", photos: pics("captain-phook", 2) },
+  { name: "Phê Men", tag: "Bakehouse & Eatery", emoji: "🥖", photos: pics("phe-men", 4) },
+  { name: "Cee's Eatery", tag: "Eatery", emoji: "🍽️", photos: pics("cees", 3) },
+  { name: "Tables 157", tag: "Dine. Wine. Share", emoji: "🍷", photos: ["images/quan/tables-2.jpg", "images/quan/tables-3.jpg", "images/quan/tables-1.jpg"] },
 ];
 
 /* ============================================================
@@ -18,9 +16,9 @@ const RESTAURANTS = [
    match: beer / wine, đúng gu thì được xếp lên đầu.
    ============================================================ */
 const ROUND2_PLACES = [
-  { name: "7 Bridges", tag: "Quán bia", emoji: "🍻", photos: ["images/7-bridges.jpg"], mapUrl: "https://maps.app.goo.gl/qiuHmnANptnfaafK7?g_st=ac", match: "beer" },
-  { name: "Lost", tag: "Bar rượu", emoji: "🍷", photos: ["images/lost.jpg"], mapUrl: "https://maps.app.goo.gl/5BU6qxRRpeF6pLQG7?g_st=ac", match: "wine" },
-  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photos: ["images/lost-and-found.jpg"], mapUrl: "https://maps.app.goo.gl/n5rWq1EX9hu3Ki2y7?g_st=ac", match: "wine" },
+  { name: "7 Bridges", tag: "Quán bia", emoji: "🍻", photos: ["images/7-bridges.jpg"], match: "beer" },
+  { name: "Lost", tag: "Bar rượu", emoji: "🍷", photos: ["images/lost.jpg"], match: "wine" },
+  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photos: ["images/lost-and-found.jpg"], match: "wine" },
 ];
 
 const QUIZ = [
@@ -190,12 +188,9 @@ function renderPlaces(listId, items, onSelect, badge) {
 }
 
 /* ---------- Chọn quán ăn ---------- */
-function renderRestaurants(all) {
-  renderPlaces("restaurantList", all ? RESTAURANTS : RESTAURANTS.slice(0, SHOW_FIRST), selectRestaurant);
-  document.getElementById("restaurantList").classList.toggle("many", !!all);
-  document.getElementById("btnMore").classList.toggle("hidden", all || RESTAURANTS.length <= SHOW_FIRST);
+function renderRestaurants() {
+  renderPlaces("restaurantList", RESTAURANTS, selectRestaurant);
 }
-document.getElementById("btnMore").addEventListener("click", () => { renderRestaurants(true); Film.pose(); });
 
 function selectRestaurant(r) {
   chosenRestaurant = r;
@@ -205,7 +200,6 @@ function selectRestaurant(r) {
   strip.scrollLeft = 0;
   document.getElementById("confirmRestaurant").textContent = r.name;
   document.getElementById("confirmTag").textContent = r.tag;
-  document.getElementById("confirmMap").href = r.mapUrl;
   showScreen("confirm");
 }
 
@@ -225,8 +219,7 @@ function renderRound2() {
 
 function fillTicket(id, label, p) {
   const el = document.getElementById(id);
-  el.href = p.mapUrl;
-  el.innerHTML = `<img src="${p.photos[0]}" alt=""><span><small>${label}</small><strong>${p.name}</strong><em>Xem đường đi 📍</em></span>`;
+  el.innerHTML = `<img src="${p.photos[0]}" alt=""><span><small>${label}</small><strong>${p.name}</strong></span>`;
 }
 
 function selectRound2(place) {

@@ -32,8 +32,6 @@
     </header>
     <div class="stand">
       <div class="polaroids" id="restaurantList"></div>
-      <button class="btn-link" id="btnMore">Xem thêm quán khác</button>
-      <p class="whisper">Em chọn gì là anh biết liền đó nha 👀</p>
     </div>
   </section>
 
@@ -45,10 +43,9 @@
         <div class="strip" id="confirmPhotos" tabindex="0" role="group" aria-label="Hình quán"></div>
         <div class="place-info">
           <span><strong id="confirmRestaurant"></strong><small id="confirmTag"></small></span>
-          <a id="confirmMap" target="_blank" rel="noopener">Xem đường đi 📍</a>
         </div>
       </article>
-      <button class="btn btn-primary" id="btnGoRound2">Đi chơi tiếp nha? 🍻</button>
+      <button class="btn btn-primary" id="btnGoRound2">Chốt quán này 💕</button>
       <button class="btn-link" id="btnChangeRestaurant">Đổi quán khác</button>
     </div>
   </section>
@@ -70,11 +67,11 @@
 
   <!-- Màn 5: chốt kèo -->
   <section class="screen hidden" id="screen-final">
-    <header><h1>Chốt kèo tối nay!</h1></header>
+    <header><h1>Lịch trình tối nay</h1></header>
     <div class="stand">
       <div class="ticket">
-        <a class="ticket-row" id="finalRestaurant" target="_blank" rel="noopener"></a>
-        <a class="ticket-row" id="finalRound2" target="_blank" rel="noopener"></a>
+        <div class="ticket-row" id="finalRestaurant"></div>
+        <div class="ticket-row" id="finalRound2"></div>
         <p class="note">Anh sẽ qua đón công túa, hôm nay em xinh lắm 💖</p>
         <p class="save-status" id="saveStatus" role="status"></p>
       </div>

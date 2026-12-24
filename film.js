@@ -1,9 +1,9 @@
 /* ============================================================
    PHIM PIXEL: intro đạp xe ở Thượng Hải + phim Noel ở màn cuối.
    Mọi cảnh vẽ trên canvas nhỏ rồi phóng to nên ra chất pixel.
-   Lời thoại sửa ở INTRO_LINES và FILM_LINES.
+   Lời thoại sửa ở INTRO_LINE và FILM_LINES.
    ============================================================ */
-const INTRO_LINES = ["Có hai đứa đạp xe khắp Thượng Hải...", "Tối nay mình đi đâu tiếp nè?"];
+const INTRO_LINE = "Bộp ơi mình đi đâu thế";
 const FILM_LINES = {
   ride: "Đêm Noel, có chàng hoàng tử lên ngựa...",
   prince: "Đi đón công túa thôi!",
@@ -538,7 +538,7 @@ const Film = (() => {
         }), R(seam - 42), 0);
       }
       leaves(c, t, 44, 44);
-      caption(t < WIPE + 0.3 ? INTRO_LINES[0] : t > WIPED - 0.2 && t < PULL + 0.7 ? INTRO_LINES[1] : "");
+      caption(t < PULL + 0.7 ? INTRO_LINE : "");
     };
     return play([[FULL + 0.08, all]], clearWorld);
   }
@@ -589,7 +589,7 @@ const Film = (() => {
     if (!W) resize();
     const open = document.querySelector("#world .screen:not(.hidden)"), y = (e, side) => (e.getBoundingClientRect()[side] + scrollY) / css;
     const sky = y(open.querySelector("header"), "bottom"), top = y(open.querySelector(".stand"), "top");
-    const roomy = W > 300 || top - sky > 104;
+    const roomy = W > 300 || top - sky > 98;
     stage = { ground: R(roomy ? clamp(top - 21, H * 0.36, H * 0.62) : H * 0.55), sky, couple: roomy };
     appBg = {};
   }
