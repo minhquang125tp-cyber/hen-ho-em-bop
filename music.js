@@ -91,7 +91,6 @@ const Music = (() => {
   // Tiếng động theo hình.
   const FX = {
     whoosh: (r, t) => { const g = r.ctx.createGain(); g.connect(r.out); hiss(r, g, t, 0.9, "bandpass", 350, 2200, 0.3, 0.5); },
-    paper: (r, t) => { for (let i = 0; i < 4; i++) { const g = r.ctx.createGain(); g.connect(r.out); hiss(r, g, t + i * 0.17, 0.26, "bandpass", 1500 + i * 500, 3800, 0.13, 0.4); } },
     bell: (r, t) => { for (const d of [0, 0.09, 0.3, 0.39]) { beep(r, t + d, 2093, 0.35, 0.07); beep(r, t + d, 3136, 0.25, 0.035); } },
     clop: (r, t) => { beep(r, t, 620, 0.05, 0.09, "triangle", 260); },
     pop: (r, t) => { beep(r, t, 420, 0.09, 0.16, "triangle", 880); },

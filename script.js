@@ -96,7 +96,7 @@ function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
   window.scrollTo(0, 0);
-  Film.pose(name === "confirm" ? "bikes" : "horse");
+  Film.pose(name === "final" ? "horse" : "bikes");
 }
 
 /* ---------- Chuyển màn mượt: màn cũ tan đi, nền chạy tiếp, màn mới trồi lên ---------- */
