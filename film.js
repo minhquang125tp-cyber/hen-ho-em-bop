@@ -5,11 +5,11 @@
    ============================================================ */
 const INTRO_LINE = "Bộp ơi mình đi đâu thế";
 const FILM_LINES = {
-  ride: "Đêm Noel, có chàng hoàng tử lên ngựa...",
+  ride: "đi đón công túa thooiiii",
   prince: "Đi đón công túa thôi!",
   meet: "Công túa ơi, lên ngựa nè!",
   princess: "Hôm nay em xinh lắm 💖",
-  dinner: (a) => `Mình ghé ${a} ăn tối`,
+  dinner: (a) => `Mình ghé ${a} ăn tối nha`,
   end: "Merry Christmas công túa của anh 🎄",
 };
 
