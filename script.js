@@ -99,6 +99,25 @@ function showScreen(name) {
   Film.pose(name === "confirm" ? "bikes" : "horse");
 }
 
+/* ---------- Chuyển màn mượt: màn cũ tan đi, nền chạy tiếp, màn mới trồi lên ---------- */
+const wait = (ms) => new Promise((r) => setTimeout(r, Film.calm ? 0 : ms));
+let busy = false;
+async function moveTo(change) {
+  if (busy) return;
+  busy = true;
+  document.body.classList.add("busy");
+  try {
+    document.querySelector("#world .screen:not(.hidden)").classList.add("leave");
+    await wait(230);
+    await change();
+  } finally {
+    Object.values(screens).forEach((el) => el.classList.remove("leave"));
+    busy = false;
+    document.body.classList.remove("busy");
+  }
+}
+const goTo = (name) => moveTo(() => { showScreen(name); Film.enter(); });
+
 /* ---------- Chọn quán ăn ---------- */
 function renderRestaurants() {
   const list = document.getElementById("restaurantList");
@@ -107,41 +126,63 @@ function renderRestaurants() {
     const btn = document.createElement("button");
     btn.className = "polaroid";
     btn.innerHTML = `<img src="${it.photos[0]}" alt=""><strong>${it.name}</strong><small>${it.tag}</small>`;
-    btn.addEventListener("click", () => selectRestaurant(it));
+    btn.addEventListener("click", () => selectRestaurant(it, btn.querySelector("img")));
     list.appendChild(btn);
   });
 }
 
-function selectRestaurant(r) {
+function selectRestaurant(r, thumb) {
+  if (busy) return;
+  Music.fx("pop");
   chosenRestaurant = r;
   save({ stage: "restaurant", restaurant: { name: r.name, tag: r.tag } });
   const strip = document.getElementById("confirmPhotos");
   strip.innerHTML = r.photos.map((p, i) => `<img src="${p}" alt="${r.name}, hình ${i + 1}">`).join("");
-  strip.scrollLeft = 0;
   document.getElementById("confirmRestaurant").textContent = r.name;
   document.getElementById("confirmTag").textContent = r.tag;
-  showScreen("confirm");
+
+  // Tấm ảnh vừa bấm bay thẳng vào thẻ quán ở màn sau.
+  const px = (b) => ({ left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" });
+  const flyer = thumb.cloneNode();
+  flyer.className = "flyer";
+  Object.assign(flyer.style, px(thumb.getBoundingClientRect()));
+  if (!Film.calm) document.body.append(flyer);
+  moveTo(async () => {
+    const start = px(flyer.getBoundingClientRect());
+    showScreen("confirm");
+    strip.scrollLeft = 0;
+    const photo = strip.firstElementChild, end = px(photo.getBoundingClientRect());
+    Film.enter();
+    if (Film.calm) return;
+    photo.style.visibility = "hidden";
+    await flyer.animate([start, end], { duration: 480, easing: "cubic-bezier(0.3, 0, 0.1, 1)", fill: "forwards" }).finished.catch(() => {});
+    photo.style.visibility = "";
+    if (photo.decode) await photo.decode().catch(() => {});
+    Music.fx("shine");
+  }).finally(() => flyer.remove());
 }
 
-document.getElementById("btnChangeRestaurant").addEventListener("click", () => showScreen("invite"));
+document.getElementById("btnChangeRestaurant").addEventListener("click", () => { Music.fx("pop"); goTo("invite"); });
 
 /* ---------- Chốt quán: lưu trước, rồi chiếu phim, rồi hiện lịch trình ---------- */
 document.getElementById("btnLock").addEventListener("click", () => {
+  if (busy) return;
   const p = chosenRestaurant;
   Music.start();
+  Music.fx("pop");
   // Lưu trước để em ấy tắt giữa phim vẫn còn câu trả lời.
   save({ stage: "done" });
   document.getElementById("finalRestaurant").innerHTML = `<img src="${p.photos[0]}" alt=""><span><small>Ăn tối</small><strong>${p.name}</strong></span>`;
-  showScreen("final");
   showSaveStatus(false);
-  Film.noel(p.name);
+  moveTo(() => { Film.noel(p.name, () => showScreen("final")); });
 });
-document.getElementById("btnReplay").addEventListener("click", () => Film.noel(chosenRestaurant.name));
+document.getElementById("btnReplay").addEventListener("click", () => { Music.fx("pop"); moveTo(() => { Film.noel(chosenRestaurant.name); }); });
 
 document.getElementById("btnRestart").addEventListener("click", () => {
-  chosenRestaurant = null;
+  if (busy) return;
+  Music.fx("pop");
   newPlay();
-  showScreen("invite");
+  goTo("invite");
 });
 
 newPlay();
@@ -149,3 +190,5 @@ flush();
 renderRestaurants();
 Film.ambient();
 Film.intro();
+// Tải sẵn hình quán để lúc bấm chọn là có liền.
+addEventListener("load", () => RESTAURANTS.forEach((r) => r.photos.forEach((p) => { new Image().src = p; })));

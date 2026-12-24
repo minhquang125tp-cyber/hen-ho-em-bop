@@ -235,7 +235,7 @@ const Film = (() => {
   const facesReady = () => Object.values(faces).every((f) => f.complete);
 
   /* ---------- Cảnh nền ---------- */
-  let W = 0, H = 0, G = 0, K = 1, bg = {}, appBg = {};
+  let W = 0, H = 0, G = 0, K = 1, bg = {};
   function bands(c, cols, y0, y1) { const h = (y1 - y0) / cols.length; cols.forEach((k, i) => rect(c, 0, y0 + i * h, c.canvas.width, h + 1, k)); }
   function tile(name, w, h, paint) {
     if (!bg[name] || !facesReady()) { const e = canvas(w, h); paint(e.getContext("2d"), w, h); bg[name] = e; }
@@ -265,11 +265,43 @@ const Film = (() => {
   }
   function snow(c, t, n) { for (let i = 0; i < n; i++) { const s = i % 3 === 0 ? 2 : 1; rect(c, mod(hash(i) * W + Math.sin(t + i) * 8 - t * 14, W), mod(hash(i + 40) * H + t * (16 + s * 14), H), s, s, "#fff"); } }
 
-  function streetA(c, t, off) {
-    bands(c, ["#a9dcf2", "#c3e6f0", "#ddeee6", "#f8efd0", "#ffe7b0"], 0, G);
-    ell(c, W * 0.72, H * 0.24, 20, 20, "#fff3c2"); ell(c, W * 0.72, H * 0.24, 13, 13, "#fffdf0");
+  /* ---------- Ngày -> hoàng hôn -> đêm (d chạy từ 0 đến 1) ---------- */
+  const NIGHT = ["#171238", "#201745", "#2c1d54", "#3d2663", "#573271", "#79427c"];
+  const SKY = [
+    [0, ["#a9dcf2", "#b8e2f1", "#c9e8ec", "#ddeee6", "#f8efd0", "#ffe7b0"]],
+    [0.32, ["#6f8fd0", "#a08fd0", "#d79ac0", "#f7a596", "#ffc07c", "#ffdc92"]],
+    [0.62, ["#2f2a6a", "#4a3380", "#77448e", "#ad5785", "#dd7672", "#f7a468"]],
+    [1, NIGHT],
+  ];
+  const TINT = [[0, "#ffffff"], [0.32, "#ffd2b0"], [0.62, "#a986bd"], [1, "#6a62ac"]];
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const blend = (a, b, v) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((x, i) => R(mix(x, q[i], v))).join()})`; };
+  function between(keys, d) { let i = 0; while (i < keys.length - 2 && d > keys[i + 1][0]) i++; return [keys[i][1], keys[i + 1][1], clamp((d - keys[i][0]) / (keys[i + 1][0] - keys[i][0]))]; }
+  // Vẽ một lớp cảnh ra giấy nháp, nhuộm màu theo giờ rồi mới đặt lên phim.
+  function dyed(c, d, draw) {
+    if (d <= 0) return draw(c);
+    const [a, b, v] = between(TINT, d), l = ink.getContext("2d"), m = ink2.getContext("2d");
+    l.globalCompositeOperation = "source-over"; l.clearRect(0, 0, W, H); draw(l);
+    m.globalCompositeOperation = "source-over"; m.clearRect(0, 0, W, H); m.drawImage(ink, 0, 0);
+    l.globalCompositeOperation = "multiply"; l.fillStyle = blend(a, b, v); l.fillRect(0, 0, W, H);
+    l.globalCompositeOperation = "destination-in"; l.drawImage(ink2, 0, 0);
+    c.drawImage(ink, 0, 0);
+  }
+  function glow(c, v, draw) { if (v <= 0) return; c.save(); c.globalAlpha = clamp(v); draw(); c.restore(); }
+
+  function streetA(c, t, off, d = 0) {
+    const [s0, s1, sv] = between(SKY, d), snowy = ease((d - 0.6) / 0.4), lamp = ease((d - 0.42) / 0.3);
+    bands(c, s0.map((k, i) => blend(k, s1[i], sv)), 0, G);
+    glow(c, (d - 0.5) * 2.5, () => stars(c, t));
+    const sun = H * 0.24 + ease(d / 0.62) * (G - H * 0.24), hot = blend("#fffdf0", "#ffb25c", clamp(d * 2));
+    if (d < 0.7) { ell(c, W * 0.72, sun, 20, 20, blend("#fff3c2", "#ff8f5a", clamp(d * 2))); ell(c, W * 0.72, sun, 13, 13, hot); }
+    if (d > 0.6) moon(c, ease((1 - d) / 0.4));
     const bh = Math.min(G - 20, 210);
-    scroll(c, tile("a1", 300, bh, (g, w, h) => {
+    const row = (lit) => tile(lit ? "a1lit" : "a1", 300, bh, (g, w, h) => {
+      const lights = (x, y, ww) => {
+        for (let j = y + 14; j < h - 56; j += 32) for (let i = x + 9; i + 14 < x + ww; i += 25) if (hash(i * 5 + j) > 0.3) { rect(g, i, j, 13, 18, "#ffd36b"); rect(g, i + 1, j + 1, 5, 8, "#fff0b0"); rect(g, i + 6, j, 1, 18, "#8a5a3c"); rect(g, i, j + 9, 13, 1, "#8a5a3c"); }
+        for (let i = x + 5; i + 26 < x + ww; i += 34) { rect(g, i, h - 25, 28, 25, "#ffcf70"); rect(g, i + 2, h - 22, 24, 10, "#fff0b8"); rect(g, i + 13, h - 25, 2, 25, "#5a3428"); }
+      };
       const house = (x, y, ww, k, k2) => {
         rect(g, x, y, ww, h - y, k); for (let j = y + 3; j < h - 34; j += 5) for (let i = x + ((j / 5) % 2) * 4; i < x + ww; i += 9) if (hash(i * 3 + j) > 0.5) rect(g, i, j, 5, 1, k2);
         rect(g, x - 2, y, ww + 4, 4, "#f0dcc0");
@@ -280,27 +312,45 @@ const Film = (() => {
         rect(g, x, h - 34, ww, 34, "#5a3428");
         for (let i = x + 5; i + 26 < x + ww; i += 34) { rect(g, i, h - 26, 28, 26, "#ffd98a"); rect(g, i + 13, h - 26, 2, 26, "#5a3428"); rect(g, i - 2, h - 32, 32, 7, ["#1f7a6d", "#c2413a", "#2f5aa8"][(i / 7 | 0) % 3]); rect(g, i + 4, h - 30, 18, 2, "#fff3d6"); }
       };
+      if (lit) { lights(0, 0, 112); lights(114, 26, 84); lights(200, 10, 98); return; }
       house(0, 0, 112, "#bd6442", "#d58258"); house(114, 26, 84, "#d3a06a", "#e6bd89"); house(200, 10, 98, "#a9523a", "#c9704e");
-    }), off * 0.35, G - 14 - bh);
-    rect(c, 0, G - 14, W, 14, "#b9aa98"); rect(c, 0, G - 3, W, 3, "#ffc425");
+    });
+    dyed(c, d, (l) => { scroll(l, row(false), off * 0.35, G - 14 - bh); rect(l, 0, G - 14, W, 14, "#b9aa98"); rect(l, 0, G - 3, W, 3, "#ffc425"); });
+    glow(c, lamp, () => scroll(c, row(true), off * 0.35, G - 14 - bh));
     const th = Math.min(G - 8, 250);
+    dyed(c, d, (c) => {
     scroll(c, tile("a2", 236, th + 40, (g, w, h) => {
       planeTree(g, 60, h - 6, th * 0.8, 3); planeTree(g, 178, h - 6, th * 0.86, 21);
       for (const [x, s] of [[-10, 5], [226, 5], [30, 90], [90, 130], [150, 170], [205, 210], [60, 260], [180, 300]]) foliage(g, x, 44 + (s % 4) * 9, 42, 36, ["#b8661c", "#d9831d", "#f3a91f", "#ffcb3a", "#ffe27a"], s, 84);
     }), off * 0.8, G - 2 - th - 36);
     if (G > th + 50) scroll(c, tile("a3", 200, G - th - 20, (g, w, h) => { for (let i = 0; i < 9; i++) foliage(g, i * 25, h * hash(i + 4) * 0.8, 34, h * 0.35, ["#b8661c", "#d9831d", "#f3a91f", "#ffcb3a", "#ffe27a"], i * 77, 46); }), off * 0.9, -14);
     ground(c, off, "#6a6c78", "#7a7c88", "#5c5e6a", true);
+    });
+    glow(c, snowy, () => { rect(c, 0, G - 4, W, 4, "#ffffff"); ground(c, off, "#dfe7fb", "#ffffff", "#c3cdec", "snow"); });
+    // Đèn đường và dây đèn Noel bật dần khi trời sập tối.
+    for (let x = 40 - mod(off * 0.95, 150); x < W + 20; x += 150) {
+      dyed(c, d, (l) => { rect(l, x, G - 104, 4, 106, "#4a3f52"); rect(l, x - 10, G - 106, 24, 3, "#4a3f52"); for (const i of [-13, 9]) { rect(l, x + i, G - 103, 9, 12, "#cfc8bc"); rect(l, x + i, G - 106, 9, 3, "#4a3f52"); } });
+      const on = clamp(lamp * 2 - x / W * 0.6);
+      glow(c, on, () => { for (const i of [-13, 9]) rect(c, x + i, G - 103, 9, 12, "#ffe08a"); });
+      glow(c, on * 0.16, () => { ell(c, x + 2, G - 96, 30, 26, "#ffd36b"); ell(c, x + 2, G - 96, 19, 16, "#ffe9a0"); });
+    }
+    glow(c, (d - 0.55) * 3, () => garland(c, t, off * 0.6, G - 146));
   }
+  function stars(c, t) { for (let i = 0; i < 46; i++) if (hash(i + 5) > 0.3 || Math.sin(t * 3 + i) > 0) rect(c, hash(i) * W, hash(i + 20) * H * 0.44, 1, 1, "#ffe9c4"); }
+  // up = 0: trăng đúng chỗ, up = 1: còn khuất phía trên màn hình.
+  function moon(c, up) { const y = H * 0.15 - up * (H * 0.15 + 20); ell(c, W * 0.76, y, 17, 17, "#fff2c9"); ell(c, W * 0.76 - 5, y - 3, 4, 3, "#ecd8a4"); ell(c, W * 0.76 + 5, y + 6, 3, 2, "#ecd8a4"); }
+  function garland(c, t, off, y) { for (let x = -mod(R(off), 120); x < W; x += 120) for (let i = 0; i < 12; i++) { const px = x + i * 10, py = y + Math.sin((i / 12) * Math.PI) * 15; rect(c, px, py, 10, 1, "#241a34"); const on = Math.sin(t * 5 + i * 2) > -0.2; rect(c, px + 4, py + 2, 3, 4, on ? ["#ffd23f", "#ff5c8a", "#7be0ff", "#8df08a"][i % 4] : "#4a3a5c"); } }
   function ground(c, off, a, b, d, leaf) {
     rect(c, 0, G, W, H - G, a);
-    scroll(c, tile("g" + a, 240, H - G, (g, w, h) => {
-      for (let i = 0; i < 160; i++) rect(g, hash(i) * w, hash(i + 0.4) * h, 2, 1, i % 2 ? b : d);
-      for (let i = 0; i < 4; i++) rect(g, i * 60, h * 0.62, 30, 3, leaf === "snow" ? "#c9d4f0" : "#f2ead2");
+    scroll(c, tile("g" + a, 240, leaf === "snow" ? H * 0.66 : H - G, (g, w, h) => {
+      for (let i = 0; i < (leaf === "snow" ? 320 : 160); i++) rect(g, hash(i) * w, hash(i + 0.4) * h, 2, 1, i % 2 ? b : d);
+      for (let i = 0; i < 4; i++) rect(g, i * 60, leaf === "snow" ? H * 0.15 : h * 0.62, 30, 3, leaf === "snow" ? "#c9d4f0" : "#f2ead2");
       if (leaf === true) for (let i = 0; i < 46; i++) { rect(g, hash(i + 2) * w, 3 + hash(i + 70) * (h - 6), 3, 2, GOLD[i % 5]); }
     }), off, G);
   }
-  function streetC(c, t, off) {
-    bands(c, ["#3f8fe6", "#58a2ec", "#74b6f0", "#94caf4", "#b9e0f7"], 0, G);
+  function streetC(c, t, off, d = 0) {
+    bands(c, ["#3f8fe6", "#55a0eb", "#6cb0ef", "#86c1f2", "#9fd0f5", "#b9e0f7"].map((k, i) => blend(k, SKY[1][1][i], clamp(d / 0.32))), 0, G);
+    dyed(c, d, (c) => {
     const th = Math.min(G - 60, 260);
     scroll(c, tile("c1", 360, th, (g, w, h) => {
       const tower = (x, y, ww, k) => {
@@ -318,15 +368,15 @@ const Film = (() => {
     ground(c, off, "#5e6370", "#6f7482", "#50545f", true);
     scroll(c, tile("c4", 420, H - G, (g, w, h) => { for (let i = 0; i < 6; i++) poly(g, [[260 + i * 22, 5], [272 + i * 22, 5], [262 + i * 22, h * 0.5], [248 + i * 22, h * 0.5]], "#eef0f2"); }), off, G);
     scroll(c, tile("c5", 420, 190, (g) => { rect(g, 60, 0, 6, 190, "#8b93a0"); rect(g, 60, 0, 2, 190, "#c5ccd6"); rect(g, 68, 26, 15, 42, "#1f2028"); ell(g, 75, 34, 4, 4, "#5a2030"); ell(g, 75, 47, 4, 4, "#5a4a20"); ell(g, 75, 60, 4, 4, "#35e08a"); for (let j = 140; j < 190; j += 14) rect(g, 59, j, 8, 7, "#e0392f"); }), off * 1.05, G - 186);
+    });
   }
 
   /* ---------- Phố đêm Noel ---------- */
   function night(c, t, off, plain, noMoon) {
-    bands(c, ["#171238", "#201745", "#2c1d54", "#3d2663", "#573271", "#79427c"], 0, G);
-    for (let i = 0; i < 46; i++) if (hash(i + 5) > 0.3 || Math.sin(t * 3 + i) > 0) rect(c, hash(i) * W, hash(i + 20) * G * 0.6, 1, 1, "#ffe9c4");
-    if (!noMoon) { ell(c, W * 0.76, H * 0.15, 17, 17, "#fff2c9"); ell(c, W * 0.76 - 5, H * 0.15 - 3, 4, 3, "#ecd8a4"); ell(c, W * 0.76 + 5, H * 0.15 + 6, 3, 2, "#ecd8a4"); }
+    bands(c, NIGHT, 0, G); stars(c, t);
+    if (noMoon !== true) moon(c, noMoon || 0);
     if (plain) return;
-    const hh = Math.min(G * 0.62, 170);
+    const hh = Math.min(H * 0.34, 150);
     scroll(c, tile("n1", 340, hh, (g, w, h) => {
       const home = (x, y, ww, k, roof) => {
         rect(g, x, y + 16, ww, h, k);
@@ -340,7 +390,7 @@ const Film = (() => {
       const tree = (x, s) => { rect(g, x - 2, h - 8, 5, 8, "#5a3424"); for (let i = 0; i < 4; i++) { const r = (22 - i * 5) * s, y = h - 6 - i * 13 * s; poly(g, [[x - r, y], [x, y - 24 * s], [x + r, y]], i % 2 ? "#23744f" : "#1a5c43"); line(g, x - r + 2, y - 1, x + r - 3, y - 1, 2, "#eef6ff"); } for (let i = 0; i < 12; i++) rect(g, x - 12 + hash(i + x) * 24, h - 12 - hash(i + 3) * 40 * s, 2, 2, ["#ffd23f", "#ff5c6c", "#6bd6ff"][i % 3]); };
       tree(46, 1.1); tree(196, 0.8); rect(g, 122, h - 92, 4, 92, "#241a34"); rect(g, 112, h - 94, 24, 3, "#241a34"); for (const x of [109, 131]) { rect(g, x, h - 91, 9, 12, "#ffe08a"); rect(g, x, h - 94, 9, 3, "#f4f6ff"); }
     }), off * 0.8, G - 128);
-    for (let x = -mod(R(off * 0.6), 120); x < W; x += 120) for (let i = 0; i < 12; i++) { const px = x + i * 10, py = G - hh - 14 + Math.sin((i / 12) * Math.PI) * 15; rect(c, px, py, 10, 1, "#241a34"); const on = Math.sin(t * 5 + i * 2) > -0.2; rect(c, px + 4, py + 2, 3, 4, on ? ["#ffd23f", "#ff5c8a", "#7be0ff", "#8df08a"][i % 4] : "#4a3a5c"); }
+    garland(c, t, off * 0.6, G - hh - 14);
     rect(c, 0, G - 4, W, 4, "#ffffff");
     ground(c, off, "#dfe7fb", "#ffffff", "#c3cdec", "snow");
   }
@@ -414,25 +464,65 @@ const Film = (() => {
   /* ---------- Sân khấu ---------- */
   const $ = (id) => document.getElementById(id);
   const view = $("filmCanvas"), vc = view.getContext("2d"), world = $("world"), cap = $("filmCaption");
-  let lo, lc, buf, texts = [], css = 1;
+  let lo, lc, buf, buf2, ink, ink2, texts = [], css = 1, sized = "";
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 3), vw = innerWidth, vh = innerHeight;
+    if (sized === [vw, vh, dpr].join()) return; // giữ các ô nền đã vẽ sẵn để không bị khựng
+    sized = [vw, vh, dpr].join();
     K = Math.max(1, R(Math.min(vw / 190, vh / 300) * dpr));
     view.width = R(vw * dpr); view.height = R(vh * dpr);
-    W = Math.ceil(view.width / K); H = Math.ceil(view.height / K); G = R(H * 0.76); css = K / dpr; bg = {}; appBg = {};
-    lo = canvas(W, H); buf = canvas(W, H); lc = lo.getContext("2d"); lc.imageSmoothingEnabled = false;
+    W = Math.ceil(view.width / K); H = Math.ceil(view.height / K); G = R(H * 0.76); css = K / dpr; bg = {};
+    lo = canvas(W, H); [buf, buf2, ink, ink2] = [0, 0, 0, 0].map(() => canvas(W, H)); lc = lo.getContext("2d"); lc.imageSmoothingEnabled = false;
   }
   function show() {
     vc.imageSmoothingEnabled = false; vc.drawImage(lo, 0, 0, W * K, H * K);
     for (const s of texts) { vc.font = `${s.size * K}px VT323, monospace`; vc.textAlign = "center"; vc.textBaseline = "middle"; vc.fillStyle = s.col; vc.fillText(s.t, s.x * K, s.y * K, s.max * K); }
     texts = [];
   }
-  function caption(s, top) { cap.classList.toggle("top", !!top); if (cap.textContent !== s) { cap.textContent = s; cap.hidden = !s; } }
+  let said = ["", false];
+  function caption(s, top) { said = [s, !!top]; }
+  function speak() {
+    const [s, top] = said;
+    if (cap.textContent === s) return;
+    cap.textContent = s; cap.hidden = !s; cap.classList.toggle("top", top);
+    cap.classList.remove("pop"); void cap.offsetWidth; cap.classList.add("pop");
+  }
 
-  // Chạy danh sách cảnh [thời lượng, hàm vẽ]; trả về Promise khi xong hoặc bấm bỏ qua.
+  /* ---------- Kiểu chuyển cảnh: cũ nằm ở buf, mới nằm ở lo, p chạy 0 -> 1 ---------- */
+  const HEART = Array.from({ length: 40 }, (_, i) => { const a = (i / 40) * TAU; return [16 * Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a))]; });
+  const blow = (c, img, z, fx, fy) => c.drawImage(img, fx - fx * z, fy - fy * z, W * z, H * z);
+  const MOVES = {
+    // Máy quay lao vào nhân vật, cận cảnh mở ra từ đúng chỗ người đó đứng.
+    zoom(p, x, y) {
+      const a = buf2.getContext("2d"), b = buf.getContext("2d"), e = ease(p / 0.8), r = Math.hypot(W, H) * 0.95 * ease((p - 0.28) / 0.72) ** 1.6;
+      a.imageSmoothingEnabled = false; a.drawImage(buf, 0, 0); blow(b, buf2, 1 + e * 1.1, x, y);
+      if (r > 1) { ell(b, x, y, r + 5, r + 5, "#fff3b0"); ell(b, x, y, r + 3, r + 3, "#ffd23f"); b.globalCompositeOperation = "destination-out"; ell(b, x, y, r, r, "#000"); b.globalCompositeOperation = "source-over"; }
+      a.drawImage(lo, 0, 0); blow(lc, buf2, 1 + (1 - ease(p)) * 0.35, W / 2, H * 0.7);
+      lc.drawImage(buf, 0, 0);
+    },
+    // Cảnh mới hiện ra trong trái tim lớn dần.
+    heart(p, x, y) {
+      const b = buf.getContext("2d"), s = (Math.hypot(W, H) / 13) * p * p * (1.6 - 0.6 * p), at = (k) => HEART.map(([a, q]) => [x + a * k, y + q * k]);
+      if (s > 0.2) { poly(b, at(s + 0.7), "#fff"); poly(b, at(s + 0.45), "#ff5c8a"); b.globalCompositeOperation = "destination-out"; poly(b, at(s), "#000"); b.globalCompositeOperation = "source-over"; }
+      lc.drawImage(buf, 0, 0);
+    },
+    // Hàng thông phủ tuyết lướt ngang ống kính, che chỗ nối.
+    pine(p) {
+      const w = 170, seam = R(mix(W + w / 2, -w / 2, p));
+      if (seam > 0) lc.drawImage(buf, 0, 0, seam, H, 0, 0, seam, H);
+      lc.drawImage(tile("pines", w, H, (g) => {
+        rect(g, w / 2 - 30, 0, 60, H, "#154a37");
+        for (let y = H + 30, i = 0; y > -40; y -= 34, i++) { const r = 78 - (i % 2) * 14; poly(g, [[w / 2 - r, y], [w / 2 - 8, y - 78], [w / 2 + 8, y - 78], [w / 2 + r, y]], i % 2 ? "#23744f" : "#1a5c43"); poly(g, [[w / 2 - r, y], [w / 2 - r / 2, y + 5], [w / 2, y], [w / 2 + r / 2, y + 5], [w / 2 + r, y], [w / 2, y - 7]], "#eef6ff"); }
+        for (let i = 0; i < 70; i++) rect(g, w / 2 + (hash(i) - 0.5) * 110, hash(i + 8) * H, 4, 4, ["#ffd23f", "#ff5c6c", "#6bd6ff", "#fff"][i % 4]);
+      }), seam - w / 2, 0);
+    },
+  };
+
+  // Chạy danh sách cảnh [thời lượng, hàm vẽ, kiểu chuyển vào, x, y]; cues là tiếng động [giây, tên]; trả về Promise khi xong hoặc bấm bỏ qua.
   let stop = null, frame = null, manual = false;
   let waiting = false, held = 0; // đang chờ bấm "mở tiếng": hai đứa cứ đạp xe tà tà
-  function play(scenes, after) {
+  const MOVE = 0.95;
+  function play(scenes, after, cues = []) {
     if (stop) stop();
     resize();
     document.body.classList.add("filming");
@@ -441,30 +531,46 @@ const Film = (() => {
     frame = (at) => {
       let k = 0, u = clamp(at, 0, total - 0.001);
       while (u >= scenes[k][0]) u -= scenes[k++][0];
-      // Cảnh cũ mờ dần vào cảnh mới, không có khung đen ở giữa.
-      const fade = k > 0 ? 1 - u / 0.6 : 0;
-      if (fade > 0) { scenes[k - 1][1](lc, scenes[k - 1][0] + u); buf.getContext("2d").drawImage(lo, 0, 0); texts = []; }
-      scenes[k][1](lc, u);
-      if (fade > 0) { lc.globalAlpha = ease(fade); lc.drawImage(buf, 0, 0); lc.globalAlpha = 1; }
+      const [, draw, move, x, y] = scenes[k], p = move ? u / MOVE : 1;
+      if (p < 1) { scenes[k - 1][1](lc, scenes[k - 1][0] + u); buf.getContext("2d").imageSmoothingEnabled = false; buf.getContext("2d").drawImage(lo, 0, 0); texts = []; }
+      draw(lc, u);
+      if (p < 1) MOVES[move](p, x, y);
+      speak();
       show();
     };
     return new Promise((done) => {
       const tick = (now) => {
-        const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
-        if (waiting) held += dt; else t += dt;
+        const dt = last === null ? 0 : Math.min(0.25, (now - last) / 1000);
+        if (waiting) held += dt; else { for (const [at, name] of cues) if (at >= t && at < t + dt) Music.fx(name); t += dt; }
         last = now;
-        if (t >= total) return stop();
+        if (t >= total) return stop(true);
         frame(t); raf = requestAnimationFrame(tick);
       };
       const re = () => { resize(); frame(t); };
       addEventListener("resize", re);
-      stop = () => { cancelAnimationFrame(raf); removeEventListener("resize", re); stop = null; caption(""); document.body.classList.remove("filming"); after(); done(); };
+      stop = (finished) => {
+        cancelAnimationFrame(raf); removeEventListener("resize", re); stop = null; caption(""); speak();
+        document.body.classList.remove("filming"); after(finished); done();
+        if (finished) return;
+        // Bấm bỏ qua: trang app hiện dần lên trên khung phim cuối cùng.
+        document.body.classList.add("melt");
+        world.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 450, easing: "ease-out" }).finished.finally(() => document.body.classList.remove("melt"));
+      };
+      frame(0);
       if (!manual) raf = requestAnimationFrame(tick);
     });
   }
+  // Mọi mốc thời gian tính theo ô nhịp của bài nhạc, nên cắt cảnh rơi đúng phách.
+  const BAR = Music.BAR, HOOF = Math.PI / (BAR / 4);
+  const PULL = BAR * 5, FULL = BAR * 9;
   function go() { waiting = false; document.body.classList.remove("waiting"); }
-  $("gateStart").addEventListener("click", () => { Music.start(); go(); });
-  $("filmSkip").addEventListener("click", () => stop && stop());
+  $("gateStart").addEventListener("click", () => {
+    if (!waiting) return;
+    Music.start(16, "soft");
+    Music.plan([{ in: PULL, mix: "sleigh" }, { in: FULL, bar: 0, mix: "bright" }, { in: FULL + BAR * 4, mix: "menu" }]);
+    go();
+  });
+  $("filmSkip").addEventListener("click", () => { if (stop) { Music.plan([{ in: 0.1, mix: "menu" }]); stop(false); } });
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   /* ---------- Tờ giấy: cả trang app được xe đạp kéo lật qua ----------
@@ -473,12 +579,12 @@ const Film = (() => {
   const STRIPS = 10;
   let sheet = null;
   function buildSheet() {
-    pose(); backdrop(1);
+    pose(); backdrop(performance.now() / 1000);
     const w = innerWidth / STRIPS;
     sheet = document.createElement("div");
     sheet.id = "sheet"; sheet.inert = true; sheet.setAttribute("aria-hidden", "true");
     sheet.style.perspective = innerWidth * 2.4 + "px";
-    sheet.strips = [];
+    sheet.strips = []; sheet.inks = [];
     let parent = sheet;
     for (let i = 0; i < STRIPS; i++) {
       const strip = document.createElement("div"), front = document.createElement("div"), back = document.createElement("div"), page = document.createElement("div");
@@ -487,15 +593,16 @@ const Film = (() => {
       page.style.cssText = `left:${-i * w}px;width:${innerWidth}px`;
       for (const kid of world.children) page.append(kid.cloneNode(true));
       page.querySelectorAll(".screen.hidden").forEach((e) => e.remove());
-      page.querySelectorAll("canvas").forEach((e) => e.getContext("2d").drawImage($(e.id), 0, 0));
-      page.querySelector("#sceneBg").style.height = innerHeight + "px";
+      sheet.inks.push(page.querySelector("canvas").getContext("2d"));
       front.append(page, document.createElement("i")); back.append(document.createElement("i"));
       strip.append(front, back); parent.append(strip);
       sheet.strips.push({ strip, lights: strip.querySelectorAll("i") });
       parent = strip;
     }
-    document.body.append(sheet);
+    document.body.append(sheet); inkSheet();
   }
+  // Tuyết và đèn trên tờ giấy vẫn động, nên lúc phẳng ra không bị khựng.
+  function inkSheet() { backdrop(performance.now() / 1000); for (const c of sheet.inks) c.drawImage(scene, 0, 0); }
   // Đặt tờ giấy ở mức lật p (0: còn ngoài mép trái, 1: phẳng kín màn hình).
   // Trả về vị trí mép giấy trên canvas để buộc dây.
   function turnSheet(p) {
@@ -521,20 +628,24 @@ const Film = (() => {
     if (calm) { clearWorld(); return Promise.resolve(); }
     document.documentElement.classList.add("wait-intro");
     // Ngã tư nhà kính -> một thân cây lướt ngang che chỗ chuyển -> phố ngô đồng,
+    // trời ngả hoàng hôn rồi tối hẳn, lá vàng thành tuyết, đèn bật dần,
     // rồi xe của anh kéo mép tờ giấy app lật qua, phủ kín màn hình.
-    const SPEED = 62, WIPE = 3.3, WIPED = 4.3, PULL = 5.3, FULL = 10, ROPE = 46;
+    const SPEED = 62, WIPE = BAR * 2.2, WIPED = WIPE + 1.1, DUSK = WIPED - 0.2, DARK = BAR * 7, ROPE = 46;
+    let inked = 0;
     const half = (c, x, w, draw) => { if (w <= 0) return; c.save(); c.beginPath(); c.rect(R(x), 0, R(w), H); c.clip(); draw(); c.restore(); };
     const all = (c, t) => {
       if (t > PULL - 0.9 && !sheet) buildSheet();
+      if (sheet && ++inked % 3 === 0) inkSheet();
+      const d = 0.3 * ease((t - 0.5) / WIPE) + 0.7 * ease((t - DUSK) / (DARK - DUSK));
       const p = clamp((t - PULL) / (FULL - PULL)), turn = 0.45 * p + 0.55 * ease(p);
       const [ex, ey] = sheet ? turnSheet(turn) : [-99, 0];
       const him = Math.max(W * 0.29, ex + ROPE + 20), her = W * 0.72 + (him - W * 0.29);
       const off = SPEED * (t + held), roll = (off + him) / 11;
-      const riders = (fit) => { bike(c, him, G + 13, roll, "him", HIM, t); bike(c, her, G + 16, roll + 1.3, "her", HER[fit], t + 1); };
+      const riders = (fit) => dyed(c, d * 0.62, (c) => { bike(c, him, G + 13, roll, "him", HIM, t); bike(c, her, G + 16, roll + 1.3, "her", HER[fit], t + 1); });
       const seam = mix(W + 50, -60, clamp((t - WIPE) / (WIPED - WIPE)));
-      half(c, 0, seam, () => { streetC(c, t, off + 120); riders(2); });
+      half(c, 0, seam, () => { streetC(c, t, off + 120, d); riders(2); });
       half(c, Math.max(0, seam), W - Math.max(0, seam), () => {
-        streetA(c, t, off);
+        streetA(c, t, off, d);
         if (ex > -90) {
           c.globalAlpha = 0.3; rect(c, 0, 0, Math.max(0, ex + 9), H, INK); c.globalAlpha = 1;
           const n = 22, sag = clamp((him - 20 - ex) / 60) * 5;
@@ -549,105 +660,158 @@ const Film = (() => {
           for (let i = 0; i < 9; i++) foliage(g, 42, hash(i) * h * 0.35, 40, 26, ["#b8661c", "#d9831d", "#f3a91f", "#ffcb3a", "#ffe27a"], i * 41, 26);
         }), R(seam - 42), 0);
       }
-      leaves(c, t + held, 44, 44);
-      caption(!waiting && t < PULL + 0.7 ? INTRO_LINE : "");
+      leaves(c, t + held, R(44 * (1 - ease((d - 0.35) / 0.6) * 0.85)), 44);
+      snow(c, t + held, R(80 * ease((d - 0.5) / 0.5)));
+      caption(!waiting && t < WIPED + 1.6 ? INTRO_LINE : "");
     };
     waiting = true; held = 0;
     document.body.classList.add("waiting");
-    return play([[FULL + 0.08, all]], () => { go(); clearWorld(); });
+    return play([[FULL + 0.06, all]], (finished) => { go(); clearWorld(); if (!finished) enter(); },
+      [[0.05, "bell"], [WIPE + 0.1, "whoosh"], [DUSK + 1.6, "shine"], [PULL - 0.7, "bell"], [PULL + 0.1, "paper"], [FULL - 1.6, "paper"], [FULL - 0.02, "shine"]]);
   }
 
-  function noel(dinner) {
-    if (calm) return Promise.resolve();
-    const gallop = (t) => t * 9;
+  // swap: đổi trang app phía sau trong lúc phim đang che.
+  function noel(dinner, swap) {
+    if (calm) { if (swap) swap(); return Promise.resolve(); }
+    const from = stageNow(), was = shown, LEAD = BAR * 2;
+    resize();
+    document.body.classList.add("filming");
+    if (swap) swap();
+    pose("horse", true);
+    const gallop = (t) => t * HOOF, floor = R(H * 0.76);
     const sign = (c, x, name, col) => {
       const w = 92, y = G - 112; rect(c, x - 2, y, 5, 112, "#3a2434"); rect(c, x - w / 2 - 2, y - 2, w + 4, 32, INK); rect(c, x - w / 2, y, w, 28, col); rect(c, x - w / 2 + 3, y + 3, w - 6, 22, "#fff6e0"); rect(c, x - w / 2 - 3, y - 5, w + 6, 4, "#fff");
       texts.push({ t: name, x, y: y + 14, size: 16, col: "#4a1330", max: w - 10 });
     };
+    const t0 = performance.now() / 1000;
+    // Mốc từng cảnh, dùng cho nhạc và tiếng động.
+    const [ride, close, meet, her, dine, end, home] = [3, 2.5, 3.5, 3, 4, 4, 1].reduce((a, n) => [...a, a[a.length - 1] + n * BAR], [LEAD]).slice(0, 7);
+    Music.plan([{ in: 0.05, mix: "sleigh" }, { in: ride, bar: 0, mix: "bright" }, { in: end, bar: 12 }, { in: home, mix: "menu" }]);
+    const cues = [[0.05, "whoosh"], [ride - 0.9, "rise"], [close, "whoosh"], [meet, "whoosh"], [meet + 2.2, "bell"], [her, "shine"], [dine, "shine"], [end, "whoosh"], [end + 0.45, "boom"], [end + 1.0, "boom"], [end + 2, "boom"], [end + 3, "boom"], [end + 4, "boom"], [home, "shine"]];
+    const trot = (a, b) => { for (let x = a; x < b; x += BAR / 8) cues.push([x, "clop"]); };
+    trot(ride - 0.6, close); trot(meet + 0.4, meet + 2.2); trot(dine + 0.4, end);
     return play([
-      [4.2, (c, t) => { night(c, t, t * 95); horse(c, mix(-50, W * 0.5, ease(t / 2.2)), G + 16, gallop(t), true, (g) => princeRide(g, -3, t), t); snow(c, t, 60); caption(FILM_LINES.ride); }],
-      [3.2, (c, t) => { closeUp(c, "prince-look", t, t * 150); snow(c, t * 1.6, 50); caption(FILM_LINES.prince); }],
-      [4.6, (c, t) => {
+      // Phim bắt đầu ngay từ nền trang app: hai đứa chạy đi, máy quay lướt theo, rồi hoàng tử phi vào.
+      [LEAD + BAR * 3, (c, t) => {
+        const u = ease(t / 1.7), run = 24 + 95 * (t < 1.6 ? (t * t) / 3.2 : t - 0.8), keep = G;
+        G = R(mix(from.ground, floor, u));
+        night(c, t0 + t, run, false, 1 - ease((t - 0.7) / 1.4));
+        if (t < 2.6) dressing(c, t0 + t, { ...from, ground: G }, { slide: (run - 24) * 0.9, lift: u * 34 });
+        if (t < 1.6 && was) pair(c, t0 + t, was, spot(), t * t * W * 0.62, true);
+        if (t > LEAD - 1) horse(c, mix(-60, W * 0.5, ease((t - LEAD + 1) / 2.4)), G + 16, gallop(t), true, (g) => princeRide(g, -3, t), t);
+        snow(c, t0 + t, 60); caption(t > LEAD - 0.4 ? FILM_LINES.ride : ""); G = keep;
+      }],
+      [BAR * 2.5, (c, t) => { closeUp(c, "prince-look", t, t * 150); snow(c, t * 1.6, 50); caption(FILM_LINES.prince); }, "zoom", W * 0.5, floor - 66],
+      [BAR * 3.5, (c, t) => {
         const o = 40; night(c, t, o); castle(c, W - 116 + (W > 300 ? -40 : 0));
         const px = W > 300 ? W - 98 : W - 42, go = ease(t / 2.3), run = t < 2.2;
         princessStand(c, px, G + 14, t, t < 3);
         horse(c, mix(-70, px - 78, go), G + 16, gallop(t), run, (g) => princeRide(g, -3, t), t);
         if (t > 2.3) hearts(c, px - 30, G - 86, t, 6, 34);
-        snow(c, t, 60); caption(t > 1.6 ? FILM_LINES.meet : "");
-      }],
-      [3.4, (c, t) => { closeUp(c, "princess", t, 40 + t * 14); snow(c, t, 50); caption(FILM_LINES.princess); }],
-      [4.6, (c, t) => {
+        snow(c, t, 60); caption(t > 1.4 ? FILM_LINES.meet : "");
+      }, "pine"],
+      [BAR * 3, (c, t) => { closeUp(c, "princess", t, 40 + t * 14); snow(c, t, 50); caption(FILM_LINES.princess); }, "zoom", W > 300 ? W - 98 : W - 42, floor - 50],
+      [BAR * 4, (c, t) => {
         const o = 120 + t * 80; night(c, t, o);
         sign(c, W * 0.62 + 150 - t * 70, dinner, "#ff5c8a");
         horse(c, W * 0.47, G + 16, gallop(t), true, (g) => { princessRide(g, -14, t); princeRide(g, 5, t); }, t);
         hearts(c, W * 0.4, G - 100, t, 5, 26); snow(c, t, 60); caption(FILM_LINES.dinner(dinner));
-      }],
-      [6.4, (c, t) => {
+      }, "heart", W / 2, H * 0.55],
+      [BAR * 4, (c, t) => {
         night(c, t, 30); bigTree(c, W / 2, G + 6, Math.min((G - 78) * 0.95, 250), t);
         firework(c, W * 0.2, H * 0.22, mod(t * 0.7, 1.4), "#ff7db3"); firework(c, W * 0.82, H * 0.3, mod(t * 0.7 + 0.7, 1.4), "#ffd23f"); firework(c, W * 0.5, H * 0.1, mod(t * 0.7 + 1.1, 1.4), "#7be0ff");
         const lean = R(ease(t / 1.4) * 15), y = H - PH + 6;
         c.drawImage(portrait("prince", 1), R(W / 2 - 124 + lean), R(y - 6 + Math.sin(t * 2 + 1)));
         c.drawImage(portrait("princess", 1), R(W / 2 - 16 - lean), R(y + 4 + Math.sin(t * 2)));
         heart(c, W / 2 + 4, y + 2 + R(Math.sin(t * 5) * 2), 3, "#ff2d55"); snow(c, t, 70); caption(FILM_LINES.end, true);
-      }],
-    ], () => { world.animate([{ opacity: 0 }, { opacity: 1 }], 600); });
+      }, "pine"],
+      // Trái tim mở ra đúng nền của trang lịch trình, nên phim và app nối liền nhau.
+      [BAR, (c) => { backdrop(performance.now() / 1000); c.drawImage(scene, 0, 0); caption(""); }, "heart", W / 2, H * 0.5],
+    ], () => enter(), cues);
   }
 
   /* ---------- Đêm Noel phía sau app: cây thông và hai đứa đứng trên tuyết ---------- */
   const scene = $("sceneBg");
   let couple = "horse"; // "horse": cưỡi ngựa, "bikes": đạp xe
-  let stage = { ground: 0, sky: 0 };
+  let stage = null, before = null, since = -9;
+  let shown = null, gone = null, swapped = false; // shown: cặp đang đứng, gone: cặp cũ đang chạy ra khỏi màn hình
+  const clock = () => performance.now() / 1000;
+  // Mặt đất trượt êm từ vị trí màn cũ sang màn mới.
+  function stageNow() {
+    const v = ease((clock() - since) / 0.75);
+    return { ground: R(mix(before.ground, stage.ground, v)), sky: mix(before.sky, stage.sky, v), couple: stage.couple, aside: mix(before.aside, stage.aside, v) };
+  }
   // Đo khoảng trống giữa chữ và các lựa chọn để đặt hai đứa vừa khít, không bị che.
-  function pose(name) {
-    if (name) couple = name;
+  function pose(name, instant) {
     if (!W) resize();
+    const old = stage && stageNow(), glide = name && old && !instant && !calm;
+    if (name) couple = name;
     const open = document.querySelector("#world .screen:not(.hidden)"), y = (e, side) => (e.getBoundingClientRect()[side] + scrollY) / css;
     const sky = y(open.querySelector("header"), "bottom"), top = y(open.querySelector(".stand"), "top");
     const roomy = W > 300 || top - sky > 98;
-    stage = { ground: R(roomy ? clamp(top - 21, H * 0.36, H * 0.62) : H * 0.55), sky, couple: roomy };
-    appBg = {};
+    stage = { ground: R(roomy ? clamp(top - 21, H * 0.36, H * 0.62) : H * 0.55), sky, couple: roomy, aside: roomy && couple === "horse" ? 1 : 0 };
+    const next = roomy ? couple : null;
+    if (next !== shown || !glide) { swapped = glide; gone = glide ? shown : null; }
+    shown = next;
+    before = glide ? old : stage; since = glide ? clock() : -9;
   }
-  function backdrop(t) {
-    if (scene.width !== W || scene.height !== H) { scene.width = W; scene.height = H; }
-    const c = scene.getContext("2d"), keep = [G, bg];
-    G = stage.ground || R(H * 0.55); bg = appBg;
-    night(c, t, 24, false, true);
-    const wide = W > 300, h = clamp(G - stage.sky - 16, 70, 170);
-    if (wide) { bigTree(c, W * 0.85, G + 6, h, t + 2); }
-    // Cưỡi ngựa thì cây đứng lệch sang bên để không lộ gốc giữa chân ngựa.
-    const mid = wide ? W * 0.17 : W / 2; // màn hình rộng: hai đứa đứng bên trái, chữ ở giữa
-    const riding = stage.couple && couple === "horse";
-    if (!wide) bigTree(c, riding ? W * 0.84 : W / 2, G + 4, h, t);
-    for (let r = 0; r < 2; r++) for (let x = 0; x < W; x += 9) {
-      const y = 3 + r * 7 + Math.abs(Math.sin(((x + r * 40) / 88) * Math.PI)) * 9;
+  const spot = () => (W > 300 ? W * 0.17 : W / 2); // màn hình rộng: hai đứa đứng bên trái, chữ ở giữa
+  // Cây thông lớn và dây đèn trên cùng. slide: trôi sang trái theo máy quay, lift: dây đèn kéo lên.
+  function dressing(c, t, s, o = {}) {
+    const wide = W > 300, h = clamp(s.ground - s.sky - 16, 70, 170);
+    bigTree(c, (wide ? W * 0.85 : mix(W / 2, W * 0.84, s.aside)) - (o.slide || 0), s.ground + (wide ? 6 : 4), h, t);
+    if ((o.lift || 0) < 30) for (let r = 0; r < 2; r++) for (let x = 0; x < W; x += 9) {
+      const y = 3 + r * 7 + Math.abs(Math.sin(((x + r * 40) / 88) * Math.PI)) * 9 - (o.lift || 0);
       rect(c, x, y, 9, 1, "#120d28"); const i = R(x / 9) + r, on = Math.sin(t * 4 + i * 1.9) > -0.3;
       rect(c, x + 3, y + 1, 3, 4, on ? ["#ffd23f", "#ff4d5e", "#6be08a", "#7be0ff"][i % 4] : "#4a3a5c");
     }
-    if (!stage.couple) { /* màn nhiều nội dung: chỉ để cây thông */ }
-    else if (couple === "horse") {
-      horse(c, mid - 4, G + 14, 0, false, (g) => { princessRide(g, -14, t); princeRide(g, 5, t); }, t);
-      hearts(c, mid - 6, G - 98, t * 0.6, 4, 24);
+  }
+  function pair(c, t, kind, x, dx, run) {
+    if (kind === "horse") {
+      horse(c, x - 4 + dx, G + 14, run ? t * HOOF : 0, run, (g) => { princessRide(g, -14, t); princeRide(g, 5, t); }, t);
+      if (!run) hearts(c, x - 6 + dx, G - 98, t * 0.6, 4, 24);
     } else {
-      bike(c, mid - 36, G + 12, 0.4, "him", HIM, t); bike(c, mid + 38, G + 15, 0.4, "her", HER[2], t + 1);
-      hearts(c, mid, G - 86, t * 0.6, 4, 26);
+      const roll = 0.4 + dx / 11;
+      bike(c, x - 36 + dx, G + 12, roll, "him", HIM, t); bike(c, x + 38 + dx, G + 15, roll, "her", HER[2], t + 1);
+      if (!run) hearts(c, x + dx, G - 86, t * 0.6, 4, 26);
     }
-    snow(c, t, wide ? 120 : 60);
-    [G, bg] = keep;
+  }
+  function backdrop(t) {
+    if (scene.width !== W || scene.height !== H) { scene.width = W; scene.height = H; }
+    scene.style.width = W * css + "px"; scene.style.height = H * css + "px";
+    const c = scene.getContext("2d"), keep = G, s = stageNow(), age = clock() - since;
+    G = s.ground;
+    // Cưỡi ngựa thì cây đứng lệch sang bên để không lộ gốc giữa chân ngựa.
+    night(c, t, 24, false, true); dressing(c, t, s);
+    if (age > 1.4) { gone = null; swapped = false; }
+    if (gone && age < 0.8) pair(c, t, gone, spot(), (age / 0.8) ** 2 * (W * 0.5 + 120), true);
+    const inn = swapped ? 1 - Math.pow(1 - clamp((age - 0.3) / 1), 3) : 1;
+    if (shown) pair(c, t, shown, spot(), R((inn - 1) * (W * 0.5 + 130)), inn < 0.97);
+    snow(c, t, W > 300 ? 120 : 60);
+    G = keep;
+  }
+  // Chữ và nút của màn đang mở trồi lên lần lượt.
+  function enter() {
+    const el = document.querySelector("#world .screen:not(.hidden)");
+    el.classList.remove("enter", "leave"); void el.offsetWidth; el.classList.add("enter");
   }
   function ambient() {
+    pose();
+    let last = 0;
     const draw = () => {
       if (document.hidden || document.body.classList.contains("filming")) return;
-      const t = calm ? 1 : performance.now() / 1000;
-      backdrop(t);
+      backdrop(calm ? 1 : clock());
     };
+    // Bình thường 30 hình/giây cho đỡ tốn pin, lúc đang chuyển màn thì 60.
+    const loop = (now) => { if (now - last > (clock() - since < 1.5 ? 10 : 30)) { last = now; draw(); } requestAnimationFrame(loop); };
     if (!W) resize();
     addEventListener("resize", () => { if (!stop) resize(); pose(); draw(); });
     if (document.fonts) document.fonts.ready.then(() => { pose(); draw(); });
-    draw(); setInterval(draw, calm ? 1000 : 90);
+    draw(); if (!calm) requestAnimationFrame(loop);
   }
 
   return {
-    intro, noel, ambient, pose,
+    intro, noel, ambient, pose, enter, calm,
     // Dùng khi chạy thử: vẽ đúng một khoảnh khắc.
     test: { manual: () => { manual = true; }, at: (t) => frame(t) },
   };
