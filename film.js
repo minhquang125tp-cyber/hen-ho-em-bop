@@ -226,14 +226,19 @@ const Film = (() => {
     });
   }
 
+  // Gương mặt pixel, mỗi hình có 2 cỡ: 1x cho cảnh chung, 2x cho cận cảnh.
   const faces = {};
-  for (const n of ["prince", "princess"]) { faces[n] = new Image(); faces[n].src = `images/film/${n}.png`; }
+  for (const n of ["prince", "prince-look", "princess"]) for (const z of [1, 2]) {
+    const img = (faces[n + z] = new Image());
+    img.src = `images/film/${n}-${z}x.png`;
+  }
+  const facesReady = () => Object.values(faces).every((f) => f.complete);
 
   /* ---------- Cảnh nền ---------- */
   let W = 0, H = 0, G = 0, K = 1, bg = {}, appBg = {};
   function bands(c, cols, y0, y1) { const h = (y1 - y0) / cols.length; cols.forEach((k, i) => rect(c, 0, y0 + i * h, c.canvas.width, h + 1, k)); }
   function tile(name, w, h, paint) {
-    if (!bg[name] || !faces.prince.complete || !faces.princess.complete) { const e = canvas(w, h); paint(e.getContext("2d"), w, h); bg[name] = e; }
+    if (!bg[name] || !facesReady()) { const e = canvas(w, h); paint(e.getContext("2d"), w, h); bg[name] = e; }
     return bg[name];
   }
   function scroll(c, img, off, y) { for (let x = -R(mod(off, img.width)); x < W; x += img.width) c.drawImage(img, x, R(y)); }
@@ -353,42 +358,46 @@ const Film = (() => {
 
   /* ---------- Chân dung cận cảnh ---------- */
   const PW = 140, PH = 170;
-  function portrait(name, blink) {
-    const key = "p" + name + blink;
-    return tile(key, PW, PH, (g) => {
-      if (name === "prince") {
-        poly(g, [[4, 170], [8, 134], [40, 119], [100, 119], [132, 134], [136, 170]], "#7d1430");
-        poly(g, [[14, 170], [18, 134], [46, 120], [94, 120], [122, 134], [126, 170]], "#c62742");
-        poly(g, [[53, 104], [88, 104], [90, 124], [70, 134], [51, 124]], "#c08560"); poly(g, [[53, 104], [88, 104], [84, 113], [58, 113]], "#a56c4a");
-        poly(g, [[44, 118], [54, 113], [70, 132], [86, 113], [97, 118], [74, 146], [66, 146]], "#f3e7d2");
-        rect(g, 68, 142, 5, 28, "#ffd23f"); for (const x of [18, 100]) { rect(g, x, 132, 24, 5, "#ffd23f"); for (let i = 0; i < 24; i += 4) rect(g, x + i, 137, 2, 5, "#e09a1e"); }
-        for (const y of [150, 162]) { rect(g, 56, y, 4, 4, "#ffd23f"); rect(g, 81, y, 4, 4, "#ffd23f"); }
-        g.drawImage(faces.prince, 35, 14);
-        if (blink) for (const [x, y] of [[59, 72], [80, 71]]) { rect(g, x - 5, y - 2, 11, 4, "#dda27c"); rect(g, x - 5, y + 1, 11, 1, "#2a1420"); }
-        bigCrown(g, 70, 27, 23);
+  function portrait(name, z) {
+    return tile("p" + name + z, PW * z, PH * z, (g) => {
+      const P = (pts, col) => poly(g, pts.map(([a, b]) => [a * z, b * z]), col);
+      const Q = (x, y, w, h, col) => rect(g, x * z, y * z, w * z, h * z, col);
+      const face = faces[name + z];
+      if (name !== "princess") {
+        P([[2, 170], [6, 146], [36, 132], [104, 132], [134, 146], [138, 170]], "#7d1430");
+        P([[12, 170], [16, 146], [44, 131], [96, 131], [124, 146], [128, 170]], "#c62742");
+        g.drawImage(face, 24 * z, 18 * z);
+        P([[38, 134], [50, 122], [70, 142], [92, 121], [102, 134], [75, 156], [66, 156]], "#f3e7d2");
+        P([[50, 122], [70, 142], [92, 121], [94, 124], [70, 147], [48, 125]], "#d9c8ab");
+        Q(68, 154, 5, 16, "#ffd23f");
+        for (const x of [14, 104]) { Q(x, 144, 24, 5, "#ffd23f"); for (let i = 0; i < 24; i += 4) Q(x + i, 149, 2, 6, "#e09a1e"); }
+        for (const x of [55, 82]) Q(x, 162, 4, 4, "#ffd23f");
+        bigCrown(g, 71, 34, 22, z);
       } else {
-        poly(g, [[48, 52], [38, 84], [26, 122], [22, 170], [66, 170], [66, 92]], "#17131f"); line(g, 38, 96, 30, 150, 2, "#38344c"); line(g, 46, 100, 42, 150, 2, "#25202f");
-        poly(g, [[64, 84], [88, 92], [84, 112], [92, 134], [58, 134], [64, 112]], "#e8b898"); poly(g, [[64, 90], [88, 94], [84, 106], [66, 102]], "#cf9a7c");
-        poly(g, [[6, 170], [14, 138], [44, 124], [104, 124], [128, 138], [134, 170]], "#f6f1ea");
-        for (let i = 0; i < 70; i++) rect(g, 12 + hash(i) * 116, 134 + hash(i + 3) * 36, 3, 2, i % 2 ? "#ded5ce" : "#ffffff");
-        poly(g, [[48, 112], [104, 112], [112, 128], [96, 138], [52, 138], [42, 126]], "#1f55c4"); poly(g, [[46, 122], [108, 120], [110, 126], [50, 130]], "#163f96"); poly(g, [[82, 132], [100, 132], [104, 166], [86, 168]], "#1f55c4"); for (let i = 0; i < 5; i++) rect(g, 86 + i * 4, 164, 2, 6, "#5b8cf0");
-        g.drawImage(faces.princess, 34, 30);
-        if (blink) { poly(g, [[73, 61], [83, 61], [83, 67], [73, 67]], "#efc4a8"); rect(g, 73, 66, 10, 1, "#2a1420"); poly(g, [[92, 57], [99, 57], [99, 63], [92, 63]], "#efc4a8"); rect(g, 92, 62, 7, 1, "#2a1420"); }
-        bigCrown(g, 79, 37, 19);
+        P([[4, 170], [12, 150], [40, 138], [108, 138], [130, 150], [136, 170]], "#f6f1ea");
+        for (let i = 0; i < 60; i++) Q(12 + hash(i) * 116, 146 + hash(i + 3) * 24, 3, 2, i % 2 ? "#ded5ce" : "#ffffff");
+        P([[44, 104], [60, 100], [100, 92], [116, 100], [120, 140], [40, 140]], "#12337c");
+        g.drawImage(face, 24 * z, 20 * z);
+        P([[34, 120], [46, 108], [55, 113], [62, 122], [72, 129], [85, 122], [97, 111], [108, 98], [120, 108], [123, 132], [104, 148], [50, 150], [36, 140]], "#1f55c4");
+        P([[36, 132], [70, 141], [104, 131], [121, 119], [122, 126], [104, 140], [70, 149], [38, 140]], "#163f96");
+        P([[84, 144], [104, 142], [108, 170], [88, 170]], "#2a66da");
+        for (let i = 0; i < 5; i++) Q(89 + i * 4, 166, 2, 4, "#7fa6f5");
+        bigCrown(g, 71, 34, 19, z);
       }
     });
   }
-  function bigCrown(g, x, y, r) {
-    const pts = [[x - r, y + 5], [x - r - 3, y - 11], [x - r * 0.5, y - 3], [x, y - 18], [x + r * 0.5, y - 3], [x + r + 3, y - 11], [x + r, y + 5]];
+  function bigCrown(g, x, y, r, z) {
+    const pts = [[x - r, y + 5], [x - r - 3, y - 11], [x - r * 0.5, y - 3], [x, y - 18], [x + r * 0.5, y - 3], [x + r + 3, y - 11], [x + r, y + 5]].map(([a, b]) => [a * z, b * z]);
+    const Q = (a, b, w, h, col) => rect(g, a * z, b * z, w * z, h * z, col);
     poly(g, pts.map(([a, b]) => [a - 1, b - 1]), INK); poly(g, pts.map(([a, b]) => [a + 1, b + 1]), INK); poly(g, pts, "#ffd23f");
-    rect(g, x - r, y + 1, r * 2, 4, "#e09a1e"); rect(g, x - 2, y - 7, 5, 6, "#ff2d55"); rect(g, x - 1, y - 6, 2, 2, "#ffb3c4");
-    for (const [a, b] of [[x - r - 3, y - 12], [x, y - 19], [x + r + 3, y - 12]]) ell(g, a, b, 2, 2, "#fff3b0");
+    Q(x - r, y + 1, r * 2, 4, "#e09a1e"); Q(x - 2, y - 7, 5, 6, "#ff2d55"); Q(x - 1, y - 6, 2, 2, "#ffb3c4");
+    for (const [a, b] of [[x - r - 3, y - 12], [x, y - 19], [x + r + 3, y - 12]]) ell(g, a * z, b * z, 2 * z, 2 * z, "#fff3b0");
   }
   function closeUp(c, name, t, off) {
     night(c, t, off, true);
     for (let i = 0; i < 26; i++) { const r = 5 + hash(i) * 11; ell(c, mod(hash(i + 3) * W * 1.3 - off * (0.15 + hash(i) * 0.2), W + 50) - 25, H * 0.25 + hash(i + 9) * H * 0.7, r, r, ["#8a3f6e", "#a5566a", "#54408c", "#b9803f", "#3f5f8c"][i % 5]); }
-    const z = Math.max(1, Math.min(Math.floor(W / 95), Math.floor(H / 165))), img = portrait(name, t % 2.4 > 2.25 ? 1 : 0);
-    const bob = name === "prince" ? R(Math.abs(Math.sin(t * 6)) * 3) : R(Math.sin(t * 2) * 1.5);
+    const z = clamp(Math.min(Math.floor(W / 95), Math.floor(H / 165)), 1, 2), img = portrait(name, z);
+    const bob = name !== "princess" ? R(Math.abs(Math.sin(t * 6)) * 3) : R(Math.sin(t * 2) * 1.5);
     if (name === "princess") hearts(c, W * 0.5, H * 0.55, t, 9, W * 0.42);
     c.drawImage(img, R(W / 2 - (PW * z) / 2), R(H - PH * z + bob * z + 4 * z), PW * z, PH * z);
   }
@@ -551,7 +560,7 @@ const Film = (() => {
     };
     return play([
       [4.2, (c, t) => { night(c, t, t * 95); horse(c, mix(-50, W * 0.5, ease(t / 2.2)), G + 16, gallop(t), true, (g) => princeRide(g, -3, t), t); snow(c, t, 60); caption(FILM_LINES.ride); }],
-      [3.2, (c, t) => { closeUp(c, "prince", t, t * 150); snow(c, t * 1.6, 50); caption(FILM_LINES.prince); }],
+      [3.2, (c, t) => { closeUp(c, "prince-look", t, t * 150); snow(c, t * 1.6, 50); caption(FILM_LINES.prince); }],
       [4.6, (c, t) => {
         const o = 40; night(c, t, o); castle(c, W - 116 + (W > 300 ? -40 : 0));
         const px = W > 300 ? W - 98 : W - 42, go = ease(t / 2.3), run = t < 2.2;
@@ -570,9 +579,9 @@ const Film = (() => {
       [6.4, (c, t) => {
         night(c, t, 30); bigTree(c, W / 2, G + 6, Math.min((G - 78) * 0.95, 250), t);
         firework(c, W * 0.2, H * 0.22, mod(t * 0.7, 1.4), "#ff7db3"); firework(c, W * 0.82, H * 0.3, mod(t * 0.7 + 0.7, 1.4), "#ffd23f"); firework(c, W * 0.5, H * 0.1, mod(t * 0.7 + 1.1, 1.4), "#7be0ff");
-        const z = W > 300 && H > 340 ? 1.5 : 1, b = t % 2.4 > 2.25 ? 1 : 0, lean = R(ease(t / 1.4) * 10), y = H - PH * z + (H > 380 ? 6 : 14);
-        c.drawImage(portrait("princess", b), R(W / 2 - 112 * z + lean), R(y + 6 + Math.sin(t * 2)), PW * z, PH * z);
-        c.drawImage(portrait("prince", t % 3 > 2.86 ? 1 : 0), R(W / 2 - 24 * z - lean), R(y - 4 + Math.sin(t * 2 + 1)), PW * z, PH * z);
+        const lean = R(ease(t / 1.4) * 15), y = H - PH + 6;
+        c.drawImage(portrait("prince", 1), R(W / 2 - 124 + lean), R(y - 6 + Math.sin(t * 2 + 1)));
+        c.drawImage(portrait("princess", 1), R(W / 2 - 16 - lean), R(y + 4 + Math.sin(t * 2)));
         heart(c, W / 2 + 4, y + 2 + R(Math.sin(t * 5) * 2), 3, "#ff2d55"); snow(c, t, 70); caption(FILM_LINES.end, true);
       }],
     ], () => { world.animate([{ opacity: 0 }, { opacity: 1 }], 600); });
