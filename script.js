@@ -26,7 +26,7 @@ const RESTAURANTS = [
 const ROUND2_PLACES = [
   { name: "7 Bridges", tag: "Quán bia", emoji: "🍻", photo: "images/7-bridges.jpg", mapUrl: "https://maps.app.goo.gl/qiuHmnANptnfaafK7?g_st=ac", match: ["beer"] },
   { name: "Lost", tag: "Bar rượu", emoji: "🍷", photo: "images/lost.jpg", mapUrl: "https://maps.app.goo.gl/5BU6qxRRpeF6pLQG7?g_st=ac", match: ["wine"] },
-  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photo: "images/lost-and-found.png", mapUrl: "https://maps.app.goo.gl/n5rWq1EX9hu3Ki2y7?g_st=ac", match: ["wine"] },
+  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photo: "images/lost-and-found.jpg", mapUrl: "https://maps.app.goo.gl/n5rWq1EX9hu3Ki2y7?g_st=ac", match: ["wine"] },
 ];
 
 const QUIZ = [
@@ -59,6 +59,79 @@ const QUIZ = [
   },
 ];
 
+/* ============================================================
+   LƯU CÂU TRẢ LỜI
+   Gửi lên server sau MỖI lựa chọn, nên em ấy thoát giữa chừng vẫn
+   còn. Gửi lỗi thì tự thử lại; bản chưa gửi được nằm trong máy và
+   được gửi tiếp ở lần mở trang sau.
+   ============================================================ */
+const OUTBOX = "henho_outbox";
+const outbox = (() => {
+  try { return JSON.parse(localStorage.getItem(OUTBOX)) || {}; } catch (e) { return {}; }
+})();
+let play = null;
+let flushing = false;
+let retryTimer = null;
+let retryDelay = 2000;
+
+function storeOutbox() {
+  try { localStorage.setItem(OUTBOX, JSON.stringify(outbox)); } catch (e) {}
+}
+
+function newPlay() {
+  const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12);
+  play = { id, version: 0, startedAt: new Date().toISOString(), stage: "started", refusals: { busy: 0, later: 0, home: 0 } };
+}
+
+function save(changes) {
+  Object.assign(play, changes);
+  play.version++;
+  outbox[play.id] = JSON.parse(JSON.stringify(play));
+  storeOutbox();
+  flush();
+}
+
+async function flush() {
+  if (flushing) return;
+  flushing = true;
+  clearTimeout(retryTimer);
+  let failed = false;
+  while (!failed && Object.keys(outbox).length) {
+    const item = Object.values(outbox)[0];
+    try {
+      const res = await fetch("/api/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(item),
+        keepalive: true,
+      });
+      if (!res.ok && res.status !== 400) throw new Error("HTTP " + res.status);
+      if (outbox[item.id] && outbox[item.id].version === item.version) delete outbox[item.id];
+      storeOutbox();
+      retryDelay = 2000;
+    } catch (e) {
+      failed = true;
+    }
+  }
+  flushing = false;
+  if (failed) {
+    retryTimer = setTimeout(flush, retryDelay);
+    retryDelay = Math.min(retryDelay * 2, 30000);
+  }
+  showSaveStatus(failed);
+}
+
+function showSaveStatus(failed) {
+  const el = document.getElementById("saveStatus");
+  if (!play || play.stage !== "done") { el.textContent = ""; return; }
+  el.textContent = !outbox[play.id]
+    ? "Anh nhận được lựa chọn của em rồi nha 💌"
+    : failed
+      ? "Mạng hơi lag, em chụp màn hình gửi anh nha 📸"
+      : "Đang báo cho anh...";
+}
+window.addEventListener("online", flush);
+
 const answers = {};
 let quizIndex = 0;
 let chosenRestaurant = null;
@@ -75,6 +148,7 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
+  window.scrollTo(0, 0);
 }
 
 /* ---------- Floating hearts background ---------- */
@@ -102,29 +176,43 @@ spawnHearts();
 /* ---------- Screen 1: Invitation ---------- */
 document.getElementById("btnYes").addEventListener("click", () => {
   quizIndex = 0;
+  save({ stage: "quiz" });
   renderQuizStep();
   showScreen("quiz");
 });
 
 // Các lựa chọn "từ chối" né chuột/tap, không bao giờ bấm trúng được.
 function dodge(el) {
-  const container = el.parentElement.getBoundingClientRect();
-  const maxX = container.width - el.offsetWidth;
-  const maxY = container.height - el.offsetHeight;
-  const x = Math.random() * maxX - maxX / 2;
-  const y = Math.random() * maxY - maxY / 2;
+  const area = el.parentElement;
+  const yes = document.getElementById("btnYes");
+  const maxX = (area.clientWidth - el.offsetWidth) / 2;
+  // Không nhảy lên che nút "Okieeee", cũng không rơi khỏi khung.
+  const minY = yes.offsetTop + yes.offsetHeight + 10 - el.offsetTop;
+  const maxY = area.clientHeight - el.offsetHeight - 4 - el.offsetTop;
+  const x = (Math.random() < 0.5 ? -1 : 1) * maxX * (0.4 + Math.random() * 0.6);
+  const y = minY + Math.random() * Math.max(0, maxY - minY);
   el.style.transform = `translate(${x}px, ${y}px)`;
 }
 
-["btnBusy", "btnLater"].forEach((id) => {
+// Đếm số lần em ấy bấm "từ chối", gộp lại rồi mới gửi.
+let refusalTimer = null;
+function countRefusal(kind) {
+  play.refusals[kind]++;
+  clearTimeout(refusalTimer);
+  refusalTimer = setTimeout(() => save({}), 800);
+}
+
+[["btnBusy", "busy"], ["btnLater", "later"]].forEach(([id, kind]) => {
   const btn = document.getElementById(id);
   btn.addEventListener("mouseenter", () => dodge(btn));
   btn.addEventListener("touchstart", (e) => {
     e.preventDefault();
+    countRefusal(kind);
     dodge(btn);
   }, { passive: false });
   btn.addEventListener("click", (e) => {
     e.preventDefault();
+    countRefusal(kind);
     dodge(btn);
   });
 });
@@ -143,6 +231,8 @@ function renderQuizStep() {
   document.getElementById("quizTotal").textContent = QUIZ.length;
   document.getElementById("quizQuestion").textContent = step.question;
 
+  document.getElementById("btnQuizBack").classList.toggle("hidden", quizIndex === 0);
+
   const optionsEl = document.getElementById("quizOptions");
   optionsEl.innerHTML = "";
   step.options.forEach((opt) => {
@@ -152,11 +242,13 @@ function renderQuizStep() {
     if (opt.dodge) {
       btn.addEventListener("click", (e) => {
         e.preventDefault();
+        countRefusal("home");
         shake(btn);
       });
     } else {
       btn.addEventListener("click", () => {
         answers[step.key] = opt.value;
+        save({ food: answers.food, vibe: answers.vibe, round2Answer: answers.round2 });
         quizIndex++;
         if (quizIndex < QUIZ.length) {
           renderQuizStep();
@@ -169,6 +261,11 @@ function renderQuizStep() {
     optionsEl.appendChild(btn);
   });
 }
+
+document.getElementById("btnQuizBack").addEventListener("click", () => {
+  quizIndex--;
+  renderQuizStep();
+});
 
 /* ---------- Màn "gợi ý 1 chỗ + xem thêm" dùng chung cho quán ăn & round 2 ---------- */
 function renderPickScreen({ items, wantedValue, featuredElId, showMoreBtnId, gridElId, onSelect }) {
@@ -195,9 +292,11 @@ function renderPickScreen({ items, wantedValue, featuredElId, showMoreBtnId, gri
   };
 
   grid.innerHTML = "";
-  items.forEach((it) => {
+  // Chỗ đúng gu em chọn đứng trước, chỗ khác xếp sau.
+  const fits = (it) => (it.match.includes(wantedValue) ? 0 : 1);
+  [...items].sort((a, b) => fits(a) - fits(b)).forEach((it) => {
     if (it === featured) return;
-    const card = document.createElement("div");
+    const card = document.createElement("button");
     card.className = "restaurant-card";
     card.innerHTML = `
       <img class="r-photo" src="${it.photo}" alt="${it.name}" loading="lazy">
@@ -223,6 +322,7 @@ function renderRestaurants() {
 
 function selectRestaurant(r) {
   chosenRestaurant = r;
+  save({ stage: "restaurant", restaurant: { name: r.name, tag: r.tag } });
   document.getElementById("confirmPhoto").src = r.photo;
   document.getElementById("confirmPhoto").alt = r.name;
   document.getElementById("confirmRestaurant").textContent = `${r.emoji} ${r.name}`;
@@ -230,6 +330,8 @@ function selectRestaurant(r) {
   document.getElementById("confirmHero").href = r.mapUrl;
   showScreen("confirm");
 }
+
+document.getElementById("btnChangeRestaurant").addEventListener("click", () => showScreen("restaurants"));
 
 /* ---------- Screen 5: Chọn chỗ round 2 ---------- */
 document.getElementById("btnGoRound2").addEventListener("click", () => {
@@ -248,29 +350,29 @@ function renderRound2() {
   });
 }
 
-function selectRound2(place) {
-  document.getElementById("finalRestaurant").textContent = chosenRestaurant.name;
-  document.getElementById("finalRound2").textContent = place.name;
-  showScreen("final");
+function fillTicket(id, label, p) {
+  const el = document.getElementById(id);
+  el.href = p.mapUrl;
+  el.innerHTML = `<img src="${p.photo}" alt=""><span><small>${label}</small><strong>${p.name}</strong><em>Xem đường đi 📍</em></span>`;
+}
 
-  fetch("/api/submit", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      food: answers.food,
-      vibe: answers.vibe,
-      round2Answer: answers.round2,
-      restaurant: { name: chosenRestaurant.name, tag: chosenRestaurant.tag },
-      round2Place: { name: place.name, tag: place.tag },
-    }),
-  }).catch(() => {});
+function selectRound2(place) {
+  fillTicket("finalRestaurant", "Ăn tối", chosenRestaurant);
+  fillTicket("finalRound2", "Sau đó", place);
+  showScreen("final");
+  save({ stage: "done", round2Place: { name: place.name, tag: place.tag } });
+  showSaveStatus(false);
 }
 
 /* ---------- Screen 6: Restart ---------- */
 document.getElementById("btnRestart").addEventListener("click", () => {
   answers.food = answers.vibe = answers.round2 = undefined;
   chosenRestaurant = null;
+  newPlay();
   document.getElementById("btnBusy").style.transform = "";
   document.getElementById("btnLater").style.transform = "";
   showScreen("invite");
 });
+
+newPlay();
+flush();

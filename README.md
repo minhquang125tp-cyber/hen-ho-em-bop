@@ -1,6 +1,6 @@
 # Hẹn hò tối nay 💕
 
-App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọn quán ăn. Không cần build, không cần backend — mở thẳng `index.html` là chạy.
+App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọn quán ăn. Không cần build. Phần lưu câu trả lời chạy bằng Vercel Functions + Redis.
 
 ## Cách sửa nội dung
 
@@ -8,6 +8,15 @@ App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọ
 - **Câu hỏi quiz**: sửa mảng `QUIZ` trong [`script.js`](script.js).
 - **Lời nhắn, tên người yêu**: sửa trực tiếp trong [`index.html`](index.html).
 - **Màu sắc, giao diện**: sửa [`style.css`](style.css).
+
+## Xem câu trả lời
+
+Mở `/results.html`, nhập mã bí mật. Trang tự cập nhật mỗi 10 giây, lượt mới nhất nằm trên cùng. Mỗi lựa chọn được lưu ngay khi bấm nên thoát giữa chừng vẫn còn.
+
+Biến môi trường cần có trên Vercel (Project → Settings → Environment Variables):
+
+- `REDIS_URL` (hoặc tên cũ `hen_ho_em_bop_REDIS_URL`): địa chỉ Redis. Gói miễn phí bị xoá khi lâu không dùng, nên `vercel.json` có cron gọi `/api/keepalive` mỗi ngày.
+- `RESULTS_SECRET`: mã bí mật để xem kết quả. Chưa đặt thì trang kết quả bị khoá.
 
 ## Xem thử ở máy
 

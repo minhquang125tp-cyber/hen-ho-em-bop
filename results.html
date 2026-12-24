@@ -10,150 +10,127 @@
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 <style>
-  .results-wrap {
-    max-width: 560px;
-    width: 100%;
-    margin: 0 auto;
-    padding: 24px 16px;
-  }
-  .key-form {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-  }
-  .key-form input {
-    flex: 1;
-    border: 3px solid var(--ink);
-    padding: 10px 12px;
-    font-family: var(--px-body);
-    font-size: 20px;
-    background: var(--white);
-    color: var(--text);
-  }
-  .sub-card {
-    background: var(--white);
-    border: 3px solid var(--ink);
-    box-shadow: 4px 4px 0 0 var(--ink);
-    padding: 14px 16px;
-    margin-bottom: 16px;
-  }
-  .sub-time {
-    font-family: var(--px-heading);
-    font-size: 9px;
-    color: var(--text-soft);
-    margin-bottom: 8px;
-  }
-  .sub-row {
-    font-size: 19px;
-    margin: 3px 0;
-  }
-  .sub-row strong { color: var(--pink-4); }
-  .sub-tags {
-    margin-top: 8px;
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-  }
-  .sub-tag {
-    font-family: var(--px-heading);
-    font-size: 8px;
-    background: var(--pink-2);
-    border: 2px solid var(--ink);
-    padding: 4px 6px;
-  }
-  .empty-msg {
-    text-align: center;
-    color: var(--text-soft);
-    font-size: 19px;
-  }
+  .wrap { width: 100%; max-width: 560px; margin: 0 auto; padding: 24px 16px 48px; }
+  .wrap h1 { text-align: center; }
+  .key-form { display: flex; gap: 10px; margin-bottom: 20px; }
+  .key-form input { flex: 1; min-width: 0; border: 3px solid var(--ink); padding: 8px 12px; font: 22px var(--px-body); background: var(--white); color: var(--text); }
+  .state { text-align: center; font-size: 21px; margin: 0 0 18px; }
+  .play { background: var(--white); border: 3px solid var(--ink); box-shadow: 5px 5px 0 0 var(--ink); padding: 16px; margin-bottom: 20px; font-size: 22px; line-height: 1.25; }
+  .play header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; margin-bottom: 10px; }
+  .play mark { background: var(--pink-2); color: var(--ink); border: 2px solid var(--ink); padding: 0 8px; }
+  .play mark.done { background: var(--ink); color: var(--white); }
+  .play time { color: var(--text-soft); font-size: 20px; }
+  .play dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 5px 14px; margin: 0; }
+  .play dt { color: var(--text-soft); }
+  .play dd { margin: 0; }
+  .play dd.main { color: var(--pink-5); font-size: 27px; line-height: 1.05; }
+  .foot { text-align: center; margin-top: 24px; }
 </style>
 </head>
 <body>
 
-<div class="results-wrap">
-  <h1 style="text-align:center;">Kết quả của em Bộp 💌</h1>
-
-  <div class="key-form">
-    <input type="password" id="keyInput" placeholder="Nhập mã bí mật...">
-    <button class="btn btn-primary" id="loadBtn">Xem</button>
-  </div>
-
+<main class="wrap">
+  <h1>Kết quả của em Bộp 💌</h1>
+  <form class="key-form" id="keyForm">
+    <input type="password" id="keyInput" aria-label="Mã bí mật" placeholder="Nhập mã bí mật..." autocomplete="current-password">
+    <button class="btn btn-primary">Xem</button>
+  </form>
+  <p class="state" id="state" role="status"></p>
   <div id="output"></div>
-
-  <div style="text-align:center; margin-top:24px;">
-    <button class="btn-link" id="clearBtn">Xóa hết lịch sử</button>
-  </div>
-</div>
+  <div class="foot"><button class="btn-link hidden" id="clearBtn">Xóa hết lịch sử</button></div>
+</main>
 
 <script>
-const FOOD_LABEL = { italian: "Pizza/Pasta", japanese: "Nhật/Sushi", steak: "Beefsteak", chinese: "Món Trung" };
-const VIBE_LABEL = { cozy: "Riêng tư", lively: "Quẩy" };
-const ROUND2_LABEL = { beer: "Bia", wine: "Rượu" };
+const LABEL = {
+  italian: "🍝 Pizza, mì Ý", japanese: "🍣 Sushi, đồ Nhật", steak: "🥩 Beefsteak", chinese: "🥟 Đồ Trung",
+  cozy: "🕯️ Riêng tư", lively: "🎶 Quẩy", beer: "🍻 Bia", wine: "🍷 Rượu",
+};
+const STAGE = {
+  started: "Chưa đồng ý", quiz: "Đang trả lời dở", restaurant: "Mới chọn quán ăn", done: "Đã chốt kèo",
+};
+const $ = (id) => document.getElementById(id);
+let key = sessionStorage.getItem("results_key") || "";
+let timer = null;
 
-const savedKey = sessionStorage.getItem("results_key");
-if (savedKey) {
-  document.getElementById("keyInput").value = savedKey;
-  load(savedKey);
+$("keyInput").value = key;
+if (key) load();
+
+$("keyForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  key = $("keyInput").value.trim();
+  if (key) load();
+});
+
+$("clearBtn").addEventListener("click", async () => {
+  if (!confirm("Xóa hết lịch sử lựa chọn? Không lấy lại được đâu.")) return;
+  const res = await call("DELETE").catch(() => null);
+  if (!res || !res.ok) { $("state").textContent = "Chưa xóa được, thử lại nhé."; return; }
+  load();
+});
+
+const call = (method) => fetch("/api/results", { method, headers: { "X-Results-Key": encodeURIComponent(key) }, cache: "no-store" });
+
+async function load() {
+  clearTimeout(timer);
+  let again = true;
+  try {
+    const res = await call("GET");
+    if (res.ok) {
+      sessionStorage.setItem("results_key", key);
+      const { submissions } = await res.json();
+      render(submissions);
+      $("clearBtn").classList.toggle("hidden", !submissions.length);
+      $("state").textContent = "Server lưu trữ đang chạy tốt. Cập nhật lúc " + new Date().toLocaleTimeString("vi-VN");
+    } else if (res.status === 401) {
+      again = false;
+      sessionStorage.removeItem("results_key");
+      $("output").replaceChildren();
+      $("clearBtn").classList.add("hidden");
+      $("state").textContent = "Sai mã rồi.";
+    } else if (res.status === 503) {
+      again = false;
+      $("state").textContent = "Chưa đặt RESULTS_SECRET trên Vercel.";
+    } else {
+      $("state").textContent = "Server không đọc được kho lưu trữ (Redis). Kiểm tra lại trên Vercel nhé.";
+    }
+  } catch (e) {
+    $("state").textContent = "Không kết nối được, đang thử lại...";
+  }
+  if (again) timer = setTimeout(load, 10000);
 }
 
-document.getElementById("loadBtn").addEventListener("click", () => {
-  const key = document.getElementById("keyInput").value.trim();
-  if (!key) return;
-  sessionStorage.setItem("results_key", key);
-  load(key);
-});
-
-document.getElementById("clearBtn").addEventListener("click", async () => {
-  const key = document.getElementById("keyInput").value.trim();
-  if (!key) return;
-  if (!confirm("Xóa hết lịch sử lựa chọn?")) return;
-  await fetch("/api/results", {
-    method: "DELETE",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ key }),
-  });
-  load(key);
-});
-
-async function load(key) {
-  const output = document.getElementById("output");
-  output.innerHTML = '<p class="empty-msg">Đang tải...</p>';
-  try {
-    const res = await fetch("/api/results?key=" + encodeURIComponent(key));
-    if (!res.ok) {
-      output.innerHTML = '<p class="empty-msg">Sai mã hoặc lỗi tải dữ liệu.</p>';
-      return;
-    }
-    const data = await res.json();
-    render(data.submissions || []);
-  } catch (e) {
-    output.innerHTML = '<p class="empty-msg">Không kết nối được, thử lại nhé.</p>';
-  }
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
 }
 
 function render(subs) {
-  const output = document.getElementById("output");
-  if (subs.length === 0) {
-    output.innerHTML = '<p class="empty-msg">Chưa có lượt nào cả 👀</p>';
+  if (!subs.length) {
+    $("output").replaceChildren(el("p", "Chưa có lượt nào cả 👀", "state"));
     return;
   }
-  output.innerHTML = subs.map((s) => {
-    const time = new Date(s.timestamp).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-    const restaurant = s.restaurant ? `${s.restaurant.name} (${s.restaurant.tag})` : "—";
-    const round2 = s.round2Place ? `${s.round2Place.name} (${s.round2Place.tag})` : "—";
-    return `
-      <div class="sub-card">
-        <div class="sub-time">${time}</div>
-        <div class="sub-row">🍽️ Ăn tối: <strong>${restaurant}</strong></div>
-        <div class="sub-row">🥂 Round 2: <strong>${round2}</strong></div>
-        <div class="sub-tags">
-          ${s.food ? `<span class="sub-tag">${FOOD_LABEL[s.food] || s.food}</span>` : ""}
-          ${s.vibe ? `<span class="sub-tag">${VIBE_LABEL[s.vibe] || s.vibe}</span>` : ""}
-          ${s.round2Answer ? `<span class="sub-tag">${ROUND2_LABEL[s.round2Answer] || s.round2Answer}</span>` : ""}
-        </div>
-      </div>
-    `;
-  }).join("");
+  $("output").replaceChildren(...subs.map((s) => {
+    const card = el("article", null, "play");
+    const head = el("header");
+    head.append(
+      el("mark", STAGE[s.stage] || s.stage, s.stage === "done" ? "done" : ""),
+      el("time", new Date(s.timestamp).toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit", year: "numeric" }))
+    );
+    const dl = el("dl");
+    const row = (k, v, main) => { if (v) dl.append(el("dt", k), el("dd", v, main ? "main" : "")); };
+    row("Ăn tối", s.restaurant && s.restaurant.name, true);
+    row("Sau đó", s.round2Place && s.round2Place.name, true);
+    row("Muốn ăn", LABEL[s.food] || s.food);
+    row("Tâm trạng", LABEL[s.vibe] || s.vibe);
+    row("Đi tiếp", LABEL[s.round2Answer] || s.round2Answer);
+    const r = s.refusals || {};
+    row("Từ chối", [[r.busy, "Em bận rùi"], [r.later, "Hôm khác nha"], [r.home, "đi về thui"]]
+      .filter(([n]) => n).map(([n, t]) => `"${t}" ${n} lần`).join(", "));
+    card.append(head, dl);
+    return card;
+  }));
 }
 </script>
 

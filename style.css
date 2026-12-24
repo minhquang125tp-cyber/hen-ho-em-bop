@@ -3,9 +3,10 @@
   --pink-2: #ffc2dc;
   --pink-3: #ff8fb3;
   --pink-4: #ff5c8a;
+  --pink-5: #d6265f;
   --purple: #b088f9;
   --text: #4a1330;
-  --text-soft: #8a5a72;
+  --text-soft: #7a4560;
   --white: #ffffff;
   --ink: #4a1330;
   --heart-color: #ff2d55;
@@ -30,6 +31,9 @@ body {
   background-size: 14px 14px, cover;
   color: var(--text);
   min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
   position: relative;
   overflow-x: hidden;
 }
@@ -59,7 +63,8 @@ body {
 .app {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
+  flex: 1;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -698,12 +703,6 @@ h2 {
   margin-top: 8px;
 }
 
-@media (max-width: 420px) {
-  .restaurant-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
 .restaurant-card {
   position: relative;
   background: var(--white);
@@ -767,7 +766,6 @@ h2 {
   border: 4px solid var(--ink);
   border-radius: 0;
   padding: 14px 14px 20px;
-  min-height: 70%;
   margin: 10px 0 26px;
   cursor: pointer;
   box-shadow: 6px 6px 0 0 var(--ink);
@@ -830,4 +828,45 @@ h2 {
 @keyframes eq {
   0%, 100% { transform: scaleY(0.4); }
   50% { transform: scaleY(1); }
+}
+
+/* ---------- Tinh chỉnh giao diện ---------- */
+h1 { font-size: 40px; line-height: 1.1; color: var(--pink-5); }
+h2 { font-size: 32px; line-height: 1.1; color: var(--pink-5); }
+.lead { font-size: 25px; line-height: 1.3; }
+.lead.small, .note { font-size: 22px; line-height: 1.3; }
+.btn, .option-btn { font-size: 25px; min-height: 52px; }
+.btn-primary, .progress, .badge-suggest, .featured-restaurant .f-cta { color: var(--ink); }
+.option-btn { min-height: 62px; width: 100%; }
+.option-emoji { font-size: 30px; }
+.progress { font-size: 14px; }
+.btn-link { font-size: 20px; min-height: 44px; margin: 10px auto 0; }
+.btn-ghost { transition: transform 0.16s ease-out; }
+.featured-restaurant { margin-top: 20px; }
+.featured-restaurant .f-name { font-size: 28px; color: var(--pink-5); }
+.featured-restaurant .f-tag, .confirm-hero .hero-tag { font-size: 19px; }
+.featured-restaurant .f-cta { font-size: 23px; }
+.badge-suggest { font-size: 18px; }
+.restaurant-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.restaurant-card { display: flex; flex-direction: column; align-items: center; font: inherit; color: inherit; min-width: 0; padding: 10px 8px; }
+.restaurant-card .r-name { font-size: 21px; line-height: 1.1; }
+.restaurant-card .r-tag { font-size: 18px; }
+.confirm-hero .hero-name { font-size: 32px; color: var(--pink-5); }
+.hero-map { font-size: 21px; text-decoration: underline; color: var(--text); margin-top: 8px; }
+.whisper { margin: 16px 0 0; font-size: 19px; color: var(--text-soft); }
+
+button:focus-visible, a:focus-visible { outline: 3px solid #6b2fd6; outline-offset: 3px; }
+
+.ticket { background: var(--white); border: 3px solid var(--ink); box-shadow: 5px 5px 0 0 var(--ink); margin: 0 0 24px; text-align: left; }
+.ticket-row { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: center; padding: 12px; color: var(--text); text-decoration: none; }
+.ticket-row + .ticket-row { border-top: 3px dashed var(--ink); }
+.ticket-row img { width: 96px; height: 80px; object-fit: cover; border: 3px solid var(--ink); display: block; }
+.ticket-row small, .ticket-row strong, .ticket-row em { display: block; font-style: normal; line-height: 1.15; }
+.ticket-row small { font-size: 19px; color: var(--text-soft); }
+.ticket-row strong { font-size: 27px; color: var(--pink-5); }
+.ticket-row em { font-size: 19px; text-decoration: underline; }
+.save-status { min-height: 26px; margin: 0 0 16px; font-size: 21px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hẹn hò tối nay 💕</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💕</text></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -38,6 +38,7 @@
         <button class="btn btn-ghost" id="btnBusy">Em bận rùi</button>
         <button class="btn btn-ghost" id="btnLater">Hôm khác nha</button>
       </div>
+      <p class="whisper">Em chọn gì là anh biết liền đó nha 👀</p>
     </div>
   </section>
 
@@ -49,6 +50,7 @@
       </div>
       <h2 id="quizQuestion">Câu hỏi</h2>
       <div class="options" id="quizOptions"></div>
+      <button class="btn-link" id="btnQuizBack">Quay lại câu trước</button>
     </div>
   </section>
 
@@ -74,8 +76,10 @@
         <img class="hero-photo" id="confirmPhoto" alt="">
         <span class="hero-name" id="confirmRestaurant"></span>
         <span class="hero-tag" id="confirmTag"></span>
+        <span class="hero-map">Xem đường đi 📍</span>
       </a>
       <button class="btn btn-primary" id="btnGoRound2">Đi chơi tiếp nha? 🍻</button>
+      <button class="btn-link" id="btnChangeRestaurant">Đổi quán khác</button>
     </div>
   </section>
 
@@ -98,11 +102,12 @@
     <div class="card">
       <div class="emoji-big pulse">🎉</div>
       <h1>Chốt kèo tối nay!</h1>
-      <p class="lead">
-        Ăn tối: <strong id="finalRestaurant"></strong><br>
-        Sau đó: <strong id="finalRound2"></strong>
-      </p>
+      <div class="ticket">
+        <a class="ticket-row" id="finalRestaurant" target="_blank" rel="noopener"></a>
+        <a class="ticket-row" id="finalRound2" target="_blank" rel="noopener"></a>
+      </div>
       <p class="note">Anh sẽ qua đón công túa, hôm nay em xinh lắm 💖</p>
+      <p class="save-status" id="saveStatus" role="status"></p>
       <button class="btn btn-primary" id="btnRestart">Chọn lại từ đầu</button>
     </div>
   </section>
