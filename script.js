@@ -128,6 +128,7 @@ document.getElementById("btnChangeRestaurant").addEventListener("click", () => s
 /* ---------- Chốt quán: lưu trước, rồi chiếu phim, rồi hiện lịch trình ---------- */
 document.getElementById("btnLock").addEventListener("click", () => {
   const p = chosenRestaurant;
+  Music.start();
   // Lưu trước để em ấy tắt giữa phim vẫn còn câu trả lời.
   save({ stage: "done" });
   document.getElementById("finalRestaurant").innerHTML = `<img src="${p.photos[0]}" alt=""><span><small>Ăn tối</small><strong>${p.name}</strong></span>`;

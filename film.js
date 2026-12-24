@@ -431,6 +431,7 @@ const Film = (() => {
 
   // Chạy danh sách cảnh [thời lượng, hàm vẽ]; trả về Promise khi xong hoặc bấm bỏ qua.
   let stop = null, frame = null, manual = false;
+  let waiting = false, held = 0; // đang chờ bấm "mở tiếng": hai đứa cứ đạp xe tà tà
   function play(scenes, after) {
     if (stop) stop();
     resize();
@@ -449,7 +450,8 @@ const Film = (() => {
     };
     return new Promise((done) => {
       const tick = (now) => {
-        if (last !== null) t += Math.min(0.1, (now - last) / 1000);
+        const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+        if (waiting) held += dt; else t += dt;
         last = now;
         if (t >= total) return stop();
         frame(t); raf = requestAnimationFrame(tick);
@@ -460,6 +462,8 @@ const Film = (() => {
       if (!manual) raf = requestAnimationFrame(tick);
     });
   }
+  function go() { waiting = false; document.body.classList.remove("waiting"); }
+  $("gateStart").addEventListener("click", () => { Music.start(); go(); });
   $("filmSkip").addEventListener("click", () => stop && stop());
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -525,7 +529,7 @@ const Film = (() => {
       const p = clamp((t - PULL) / (FULL - PULL)), turn = 0.45 * p + 0.55 * ease(p);
       const [ex, ey] = sheet ? turnSheet(turn) : [-99, 0];
       const him = Math.max(W * 0.29, ex + ROPE + 20), her = W * 0.72 + (him - W * 0.29);
-      const off = SPEED * t, roll = (off + him) / 11;
+      const off = SPEED * (t + held), roll = (off + him) / 11;
       const riders = (fit) => { bike(c, him, G + 13, roll, "him", HIM, t); bike(c, her, G + 16, roll + 1.3, "her", HER[fit], t + 1); };
       const seam = mix(W + 50, -60, clamp((t - WIPE) / (WIPED - WIPE)));
       half(c, 0, seam, () => { streetC(c, t, off + 120); riders(2); });
@@ -545,10 +549,12 @@ const Film = (() => {
           for (let i = 0; i < 9; i++) foliage(g, 42, hash(i) * h * 0.35, 40, 26, ["#b8661c", "#d9831d", "#f3a91f", "#ffcb3a", "#ffe27a"], i * 41, 26);
         }), R(seam - 42), 0);
       }
-      leaves(c, t, 44, 44);
-      caption(t < PULL + 0.7 ? INTRO_LINE : "");
+      leaves(c, t + held, 44, 44);
+      caption(!waiting && t < PULL + 0.7 ? INTRO_LINE : "");
     };
-    return play([[FULL + 0.08, all]], clearWorld);
+    waiting = true; held = 0;
+    document.body.classList.add("waiting");
+    return play([[FULL + 0.08, all]], () => { go(); clearWorld(); });
   }
 
   function noel(dinner) {

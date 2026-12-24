@@ -71,6 +71,17 @@
 <p id="filmCaption" role="status" hidden></p>
 <button id="filmSkip" type="button">Bỏ qua</button>
 
+<!-- Màn mở đầu: nhắc bật tiếng. Bấm vào đây thì trình duyệt mới cho phát nhạc. -->
+<div id="gate">
+  <p>Bộp ơi, mở tiếng lên nha 🔊</p>
+  <button class="btn btn-primary" id="gateStart" type="button">Mở rồi nè, chiếu đi!</button>
+</div>
+
+<button id="soundToggle" type="button" aria-label="Tắt nhạc" aria-pressed="false" hidden>
+  <svg viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path class="on" d="M7 4h1v4H7zM9 2h1v2H9zM10 4h1v4h-1zM9 8h1v2H9z"/><path class="off" d="M7 4h1v1H7zM8 5h2v2H8zM10 4h1v1h-1zM7 7h1v1H7zM10 7h1v1h-1z"/></svg>
+</button>
+
+<script src="music.js"></script>
 <script src="film.js"></script>
 <script src="script.js"></script>
 </body>

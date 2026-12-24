@@ -7,6 +7,7 @@ App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọ
 - **Quán ăn**: sửa `RESTAURANTS` ở đầu [`script.js`](script.js), hình để trong `images/quan`.
 - **Lời nhắn, tên người yêu**: sửa trực tiếp trong [`index.html`](index.html).
 - **Lời thoại trong phim**: sửa `INTRO_LINE` và `FILM_LINES` ở đầu [`film.js`](film.js).
+- **Nhạc nền**: `music.js`, bản 8-bit của "Jingle Bells" (1857, hết bản quyền).
 - **Màu sắc, giao diện**: sửa [`style.css`](style.css).
 
 ## Xem câu trả lời

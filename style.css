@@ -92,6 +92,13 @@ button:focus-visible, a:focus-visible, .strip:focus-visible { outline: 3px solid
 #filmSkip, #filmCaption { position: fixed; z-index: 5; font-family: var(--px-body); border: 3px solid var(--ink); box-shadow: 0 5px 0 0 var(--ink); background: var(--cream); color: var(--ink); }
 #filmSkip { display: none; top: max(14px, env(safe-area-inset-top)); right: 14px; min-height: 44px; padding: 4px 16px; font-size: 22px; cursor: pointer; }
 #filmCaption { left: 50%; transform: translateX(-50%); bottom: max(20px, 6vh); margin: 0; width: max-content; max-width: calc(100% - 32px); padding: 8px 16px; font-size: 27px; line-height: 1.1; text-align: center; }
+#gate { display: none; position: fixed; z-index: 6; left: 50%; top: 15vh; transform: translateX(-50%); width: min(420px, calc(100% - 32px)); padding: 20px 18px 22px; text-align: center; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 6px 0 0 var(--ink); }
+#gate p { margin: 0 0 16px; font-size: 31px; line-height: 1.05; }
+.waiting #gate { display: block; }
+.waiting #filmSkip { display: none !important; }
+#soundToggle { position: fixed; z-index: 7; top: max(8px, env(safe-area-inset-top)); left: 8px; width: 46px; height: 46px; padding: 0; display: grid; place-items: center; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 0; box-shadow: 0 4px 0 0 var(--ink); cursor: pointer; }
+#soundToggle[hidden], #soundToggle .off, #soundToggle[aria-pressed="true"] .on { display: none; }
+#soundToggle[aria-pressed="true"] .off { display: inline; }
 #filmCaption.top { bottom: auto; top: max(72px, 10vh); }
 #filmCaption[hidden] { display: none; }
 .filming { overflow: hidden; }
