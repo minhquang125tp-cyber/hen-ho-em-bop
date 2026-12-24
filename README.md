@@ -4,8 +4,7 @@ App tĩnh nhỏ xinh để mời người yêu đi hẹn hò, có quiz vui chọ
 
 ## Cách sửa nội dung
 
-- **Quán ăn, chỗ đi tiếp**: sửa `RESTAURANTS` và `ROUND2_PLACES` ở đầu [`script.js`](script.js), hình để trong `images/quan`.
-- **Câu hỏi**: sửa mảng `QUIZ` trong [`script.js`](script.js).
+- **Quán ăn**: sửa `RESTAURANTS` ở đầu [`script.js`](script.js), hình để trong `images/quan`.
 - **Lời nhắn, tên người yêu**: sửa trực tiếp trong [`index.html`](index.html).
 - **Lời thoại trong phim**: sửa `INTRO_LINE` và `FILM_LINES` ở đầu [`film.js`](film.js).
 - **Màu sắc, giao diện**: sửa [`style.css`](style.css).

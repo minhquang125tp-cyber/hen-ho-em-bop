@@ -10,7 +10,6 @@ const FILM_LINES = {
   meet: "Công túa ơi, lên ngựa nè!",
   princess: "Hôm nay em xinh lắm 💖",
   dinner: (a) => `Mình ghé ${a} ăn tối`,
-  round2: (b) => `Rồi qua ${b} chơi tiếp nha`,
   end: "Merry Christmas công túa của anh 🎄",
 };
 
@@ -543,7 +542,7 @@ const Film = (() => {
     return play([[FULL + 0.08, all]], clearWorld);
   }
 
-  function noel(dinner, bar) {
+  function noel(dinner) {
     if (calm) return Promise.resolve();
     const gallop = (t) => t * 9;
     const sign = (c, x, name, col) => {
@@ -562,11 +561,11 @@ const Film = (() => {
         snow(c, t, 60); caption(t > 1.6 ? FILM_LINES.meet : "");
       }],
       [3.4, (c, t) => { closeUp(c, "princess", t, 40 + t * 14); snow(c, t, 50); caption(FILM_LINES.princess); }],
-      [7, (c, t) => {
+      [4.6, (c, t) => {
         const o = 120 + t * 80; night(c, t, o);
-        sign(c, W * 0.62 + 150 - t * 70, dinner, "#ff5c8a"); sign(c, W * 0.62 + 415 - t * 70, bar, "#f2a51f");
+        sign(c, W * 0.62 + 150 - t * 70, dinner, "#ff5c8a");
         horse(c, W * 0.47, G + 16, gallop(t), true, (g) => { princessRide(g, -14, t); princeRide(g, 5, t); }, t);
-        hearts(c, W * 0.4, G - 100, t, 5, 26); snow(c, t, 60); caption(t < 3.4 ? FILM_LINES.dinner(dinner) : FILM_LINES.round2(bar));
+        hearts(c, W * 0.4, G - 100, t, 5, 26); snow(c, t, 60); caption(FILM_LINES.dinner(dinner));
       }],
       [6.4, (c, t) => {
         night(c, t, 30); bigTree(c, W / 2, G + 6, Math.min((G - 78) * 0.95, 250), t);
