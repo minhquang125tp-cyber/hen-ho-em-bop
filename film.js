@@ -461,32 +461,78 @@ const Film = (() => {
   $("filmSkip").addEventListener("click", () => stop && stop());
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function clearWorld() { world.classList.remove("towed", "shown"); world.style.transform = ""; document.documentElement.classList.remove("wait-intro"); window.scrollTo(0, 0); }
+  /* ---------- Tờ giấy: cả trang app được xe đạp kéo lật qua ----------
+     Trang mời được chép thành nhiều dải dọc nối nhau, mỗi dải nghiêng thêm
+     một chút nên cả tờ cong như giấy thật. Mép trái là bản lề. */
+  const STRIPS = 10;
+  let sheet = null;
+  function buildSheet() {
+    backdrop(1); drawPhoto(1);
+    const w = innerWidth / STRIPS;
+    sheet = document.createElement("div");
+    sheet.id = "sheet"; sheet.inert = true; sheet.setAttribute("aria-hidden", "true");
+    sheet.style.perspective = innerWidth * 2.4 + "px";
+    sheet.strips = [];
+    let parent = sheet;
+    for (let i = 0; i < STRIPS; i++) {
+      const strip = document.createElement("div"), front = document.createElement("div"), back = document.createElement("div"), page = document.createElement("div");
+      strip.className = "strip3d"; front.className = "front"; back.className = "back"; page.className = "page";
+      strip.style.cssText = `left:${i ? w : 0}px;width:${w}px`;
+      page.style.cssText = `left:${-i * w}px;width:${innerWidth}px`;
+      for (const kid of world.children) page.append(kid.cloneNode(true));
+      page.querySelectorAll(".screen.hidden, #perch").forEach((e) => e.remove());
+      page.querySelectorAll("canvas").forEach((e) => e.getContext("2d").drawImage($(e.id), 0, 0));
+      page.querySelector("#sceneBg").style.height = innerHeight + "px";
+      front.append(page, document.createElement("i")); back.append(document.createElement("i"));
+      strip.append(front, back); parent.append(strip);
+      sheet.strips.push({ strip, lights: strip.querySelectorAll("i") });
+      parent = strip;
+    }
+    document.body.append(sheet);
+  }
+  // Đặt tờ giấy ở mức lật p (0: còn ngoài mép trái, 1: phẳng kín màn hình).
+  // Trả về vị trí mép giấy trên canvas để buộc dây.
+  function turnSheet(p) {
+    const vw = innerWidth, w = vw / STRIPS, d = vw * 2.4, bend = 78 * Math.sin(Math.PI * clamp(p * 0.96 + 0.04)) / STRIPS;
+    let a = mix(-118, 0, p), x = 0, z = 0;
+    const shadeAt = (deg) => clamp(Math.abs(Math.sin((deg * Math.PI) / 180)) * 0.6).toFixed(3);
+    sheet.strips.forEach(({ strip, lights }, i) => {
+      const turn = i ? bend : a; if (i) a += bend;
+      strip.style.transform = `rotateY(${turn}deg)`;
+      const rad = (a * Math.PI) / 180;
+      x += w * Math.cos(rad); z -= w * Math.sin(rad);
+      // Bóng đổ chuyển dần từ dải này sang dải kế nên không thấy sọc.
+      const from = shadeAt(i ? a - bend / 2 : a), to = shadeAt(a + bend / 2);
+      lights[0].style.background = `linear-gradient(90deg, rgba(18,8,24,${from}), rgba(18,8,24,${to}))`;
+      lights[1].style.background = `linear-gradient(270deg, rgba(70,28,30,${from * 0.75}), rgba(70,28,30,${to * 0.75}))`;
+    });
+    const k = d / (d - z), cx = vw / 2, cy = innerHeight / 2;
+    return [(cx + (x - cx) * k) / css, (cy + (innerHeight * 0.66 - cy) * k) / css];
+  }
+
+  function clearWorld() { if (sheet) sheet.remove(); sheet = null; document.documentElement.classList.remove("wait-intro"); window.scrollTo(0, 0); }
   function intro() {
     if (calm) { clearWorld(); return Promise.resolve(); }
     document.documentElement.classList.add("wait-intro");
     // Ngã tư nhà kính -> một thân cây lướt ngang che chỗ chuyển -> phố ngô đồng,
-    // rồi xe kéo tấm bảng app vào giữa màn hình và app phóng to che hết.
-    const SPEED = 62, WIPE = 3.3, WIPED = 4.3, RIDE = 5.6, STOP = 8.8, FULL = 10.5, GAP = 58;
+    // rồi xe của anh kéo mép tờ giấy app lật qua, phủ kín màn hình.
+    const SPEED = 62, WIPE = 3.3, WIPED = 4.3, PULL = 5.3, FULL = 10, ROPE = 46;
     const half = (c, x, w, draw) => { if (w <= 0) return; c.save(); c.beginPath(); c.rect(R(x), 0, R(w), H); c.clip(); draw(); c.restore(); };
     const all = (c, t) => {
-      const s0 = W > 300 ? 0.36 : 0.5, bw = W * s0;
-      const pull = ease((t - RIDE) / (STOP - RIDE)), endX = W / 2 + bw / 2 + GAP;
-      const him = mix(W * 0.29, endX, pull) + Math.max(0, t - STOP) ** 2 * 60 + Math.max(0, t - STOP) * 40;
-      const her = W * 0.72 + (him - W * 0.29);
-      const off = SPEED * (t < RIDE ? t : t < STOP ? t - 0.5 * pull * (t - RIDE) : STOP - 0.5 * (STOP - RIDE));
-      const roll = (off + him) / 11;
-      const right = Math.min(him - GAP, W / 2 + bw / 2), left = right - bw, base = G + 8;
-      const grow = ease((t - STOP - 0.15) / (FULL - STOP - 0.15));
+      if (t > PULL - 0.9 && !sheet) buildSheet();
+      const p = clamp((t - PULL) / (FULL - PULL)), turn = 0.45 * p + 0.55 * ease(p);
+      const [ex, ey] = sheet ? turnSheet(turn) : [-99, 0];
+      const him = Math.max(W * 0.29, ex + ROPE + 20), her = W * 0.72 + (him - W * 0.29);
+      const off = SPEED * t, roll = (off + him) / 11;
       const riders = (fit) => { bike(c, him, G + 13, roll, "him", HIM, t); bike(c, her, G + 16, roll + 1.3, "her", HER[fit], t + 1); };
       const seam = mix(W + 50, -60, clamp((t - WIPE) / (WIPED - WIPE)));
       half(c, 0, seam, () => { streetC(c, t, off + 120); riders(2); });
       half(c, Math.max(0, seam), W - Math.max(0, seam), () => {
         streetA(c, t, off);
-        if (t > RIDE - 0.2 && grow === 0) {
-          for (const x of [left + bw * 0.16, right - bw * 0.16]) { ring(c, x, base, 8, 3, "#23212b"); ell(c, x, base, 4, 4, "#ffd23f"); const a = (off + right) / 8; line(c, x - Math.cos(a) * 4, base - Math.sin(a) * 4, x + Math.cos(a) * 4, base + Math.sin(a) * 4, 1, INK); }
-          rect(c, left, base - 7, bw, 4, "#8a4a2c");
-          if (t < STOP) for (let i = 0; i <= 18; i++) rect(c, mix(right, him - 20, i / 18), mix(base - 26, G - 16, i / 18) + Math.sin((i / 18) * Math.PI) * 4, 3, 3, i % 2 ? "#fff0c4" : "#c98f45");
+        if (ex > -90) {
+          c.globalAlpha = 0.3; rect(c, 0, 0, Math.max(0, ex + 9), H, INK); c.globalAlpha = 1;
+          const n = 22, sag = clamp((him - 20 - ex) / 60) * 5;
+          for (let i = 0; i <= n; i++) rect(c, mix(ex - 2, him - 21, i / n), mix(ey, G - 16, i / n) + Math.sin((i / n) * Math.PI) * sag, 3, 3, i % 2 ? "#fff0c4" : "#c98f45");
         }
         riders(0);
       });
@@ -498,13 +544,9 @@ const Film = (() => {
         }), R(seam - 42), 0);
       }
       leaves(c, t, 44, 44);
-      caption(t < WIPE + 0.3 ? INTRO_LINES[0] : t > WIPED - 0.2 && t < RIDE + 1.6 ? INTRO_LINES[1] : "");
-      if (t > RIDE - 0.2) {
-        const s = mix(s0, 1, grow), x = mix(left * css, 0, grow), y = mix((base - 7) * css - innerHeight * s0, 0, grow);
-        world.classList.add("towed", "shown"); world.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
-      } else world.classList.remove("shown");
+      caption(t < WIPE + 0.3 ? INTRO_LINES[0] : t > WIPED - 0.2 && t < PULL + 0.7 ? INTRO_LINES[1] : "");
     };
-    return play([[FULL + 0.05, all]], clearWorld);
+    return play([[FULL + 0.08, all]], clearWorld);
   }
 
   function noel(dinner, bar) {
@@ -589,7 +631,7 @@ const Film = (() => {
   }
   function ambient() {
     const draw = () => {
-      if (document.hidden || (document.body.classList.contains("filming") && !world.classList.contains("shown"))) return;
+      if (document.hidden || document.body.classList.contains("filming")) return;
       const t = calm ? 1 : performance.now() / 1000;
       backdrop(t); if (perch.offsetParent) drawPerch(t); if (photo.offsetParent) drawPhoto(t);
     };

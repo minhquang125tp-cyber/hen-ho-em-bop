@@ -136,8 +136,16 @@ button:focus-visible, a:focus-visible, .strip:focus-visible { outline: 3px solid
 .wait-intro .filming #filmCanvas { animation: none; }
 @keyframes reveal { from { opacity: 0; } }
 .wait-intro #world, .filming #world { visibility: hidden; }
-.filming #world.shown { visibility: visible; }
-.filming #world.towed { position: fixed; inset: 0; height: 100%; overflow: hidden; transform-origin: 0 0; will-change: transform; outline: 8px solid var(--ink); }
+
+/* Tờ giấy app lúc xe đạp kéo lật qua */
+#sheet { position: fixed; inset: 0; z-index: 3; overflow: hidden; perspective-origin: 50% 50%; pointer-events: none; }
+.strip3d { position: absolute; top: 0; height: 100%; transform-origin: 0 50%; transform-style: preserve-3d; will-change: transform; }
+.front, .back { position: absolute; inset: 0 -0.6px 0 0; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.front { background: var(--night); }
+.back { transform: rotateY(180deg); background: radial-gradient(circle, #e9c9a0 2px, transparent 2.5px) 0 0 / 26px 26px, #fff1d6; }
+.front i, .back i { position: absolute; inset: 0; }
+.page { position: absolute; top: 0; min-height: 100%; display: flex; flex-direction: column; transform: translateZ(0); }
+.page .card, .page .card::before, .page .card::after { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
