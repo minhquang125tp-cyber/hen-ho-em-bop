@@ -1,56 +1,44 @@
 /* ============================================================
-   DANH SÁCH QUÁN ĂN TỐI — SỬA Ở ĐÂY!
-   match: giá trị "value" của câu hỏi "food" trong QUIZ mà quán
-   này thuộc về (italian / japanese / steak / chinese). Quán đầu
-   tiên trong nhóm khớp sẽ được gợi ý nổi bật, các quán còn lại
-   nằm trong "Xem quán khác".
+   DANH SÁCH QUÁN ĂN TỐI: SỬA Ở ĐÂY!
+   photos: hình đầu tiên cũng là hình ở màn chốt kèo.
    ============================================================ */
+const maps = (name) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(name + " Hồ Chí Minh");
+const pics = (slug, n) => Array.from({ length: n }, (_, i) => `images/quan/${slug}-${i + 1}.jpg`);
+
 const RESTAURANTS = [
-  { name: "Aoyama", tag: "Món Nhật", emoji: "🍱", photo: "images/aoyama.jpg", mapUrl: "https://maps.app.goo.gl/27LFEgkcViTgkBrt6?g_st=ac", match: ["japanese"] },
-  { name: "Sanuki Udon", tag: "Món Nhật", emoji: "🍜", photo: "images/sanuki-udon.jpg", mapUrl: "https://maps.app.goo.gl/WkeGfd3rigvsm3v6A?g_st=ac", match: ["japanese"] },
-  { name: "Hokkaido Sushi", tag: "Sushi", emoji: "🍣", photo: "images/hokkaido-sushi.jpg", mapUrl: "https://maps.app.goo.gl/SweTPB3cbrWK1SZ89?g_st=ac", match: ["japanese"] },
-  { name: "Captain Phook", tag: "Beef Steak", emoji: "🥩", photo: "images/captain-phook.jpg", mapUrl: "https://maps.app.goo.gl/AonKQuPWFscAKs6m6", match: ["steak"] },
-  { name: "Union Pizza", tag: "Pizza", emoji: "🍕", photo: "images/union-pizza.jpg", mapUrl: "https://maps.app.goo.gl/w9jcFynbPHdtBzc6A?g_st=ac", match: ["italian"] },
-  { name: "Pizza 4Ps", tag: "Pizza", emoji: "🍕", photo: "images/pizza-4ps.jpg", mapUrl: "https://maps.app.goo.gl/Veyzi7L6waNG2eDM9?g_st=ac", match: ["italian"] },
-  { name: "Pasta Club", tag: "Pasta", emoji: "🍝", photo: "images/pasta-club.jpg", mapUrl: "https://maps.app.goo.gl/UBMW1BapXhh95zLq7?g_st=ac", match: ["italian"] },
-  { name: "Mặn Mòi", tag: "Món Trung", emoji: "🥟", photo: "images/man-moi.jpg", mapUrl: "https://maps.app.goo.gl/P7hWfWH1o6crBjbf6?g_st=ac", match: ["chinese"] },
-  { name: "Ivy Fortune", tag: "Món Trung", emoji: "🏮", photo: "images/fortune-ivy.jpg", mapUrl: "https://maps.app.goo.gl/EaKFm2ZyAvexy9YE6?g_st=ac", match: ["chinese"] },
-  { name: "Mùa Sake", tag: "Món Trung", emoji: "🍶", photo: "images/mua-sake.jpg", mapUrl: "https://maps.app.goo.gl/rfktF7CNVHxDqbw36?g_st=ac", match: ["chinese"] },
-  { name: "Mạch", tag: "Món Trung", emoji: "🥢", photo: "images/mach.jpg", mapUrl: "https://maps.app.goo.gl/wYe7GsGCvjcY7uSB9?g_st=ac", match: ["chinese"] },
+  { name: "Captain Phook", tag: "Beef Steak", emoji: "🥩", photos: pics("captain-phook", 2), mapUrl: "https://maps.app.goo.gl/AonKQuPWFscAKs6m6" },
+  { name: "Phê Men", tag: "Bakehouse & Eatery", emoji: "🥖", photos: pics("phe-men", 4), mapUrl: maps("Phê Men Bakehouse & Eatery") },
+  { name: "Cee's Eatery", tag: "Eatery", emoji: "🍽️", photos: pics("cees", 3), mapUrl: maps("Cee's Eatery") },
+  { name: "Tables 157", tag: "Dine. Wine. Share", emoji: "🍷", photos: ["images/quan/tables-2.jpg", "images/quan/tables-3.jpg", "images/quan/tables-1.jpg"], mapUrl: maps("Tables 157 Dine Wine Share") },
 ];
 
 /* ============================================================
-   DANH SÁCH ĐỊA ĐIỂM ROUND 2 — SỬA Ở ĐÂY!
-   match: giá trị "value" của câu hỏi "round2" (beer / wine).
+   CHỖ ĐI TIẾP: SỬA Ở ĐÂY!
+   match: beer / wine, đúng gu thì được xếp lên đầu.
    ============================================================ */
 const ROUND2_PLACES = [
-  { name: "7 Bridges", tag: "Quán bia", emoji: "🍻", photo: "images/7-bridges.jpg", mapUrl: "https://maps.app.goo.gl/qiuHmnANptnfaafK7?g_st=ac", match: ["beer"] },
-  { name: "Lost", tag: "Bar rượu", emoji: "🍷", photo: "images/lost.jpg", mapUrl: "https://maps.app.goo.gl/5BU6qxRRpeF6pLQG7?g_st=ac", match: ["wine"] },
-  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photo: "images/lost-and-found.jpg", mapUrl: "https://maps.app.goo.gl/n5rWq1EX9hu3Ki2y7?g_st=ac", match: ["wine"] },
+  { name: "7 Bridges", tag: "Quán bia", emoji: "🍻", photos: ["images/7-bridges.jpg"], mapUrl: "https://maps.app.goo.gl/qiuHmnANptnfaafK7?g_st=ac", match: "beer" },
+  { name: "Lost", tag: "Bar rượu", emoji: "🍷", photos: ["images/lost.jpg"], mapUrl: "https://maps.app.goo.gl/5BU6qxRRpeF6pLQG7?g_st=ac", match: "wine" },
+  { name: "Lost and Found", tag: "Bar rượu", emoji: "🍸", photos: ["images/lost-and-found.jpg"], mapUrl: "https://maps.app.goo.gl/n5rWq1EX9hu3Ki2y7?g_st=ac", match: "wine" },
 ];
 
 const QUIZ = [
   {
-    question: "Tối nay mình ăn gì nhỉ?🧐",
-    key: "food",
-    options: [
-      { label: "pizza, mì ý hem", emoji: "🍝", value: "italian" },
-      { label: "sushi đồ nhật", emoji: "🍣", value: "japanese" },
-      { label: "hay là beefsteak", emoji: "🥩", value: "steak" },
-      { label: "hay đồ trung đi", emoji: "🥟", value: "chinese" },
-    ],
-  },
-  {
+    step: 1,
     question: "Hôm nay tâm trạng em thế nàooo",
     key: "vibe",
+    next: () => { renderRestaurants(); showScreen("restaurants"); },
     options: [
       { label: "Em muốn riêng tư thui", emoji: "🕯️", value: "cozy" },
       { label: "Dui lên quẩy lênnnnn", emoji: "🎶", value: "lively" },
     ],
   },
   {
+    step: 3,
     question: "Ăn xong mình đi chơi tiếp nha?",
     key: "round2",
+    back: () => showScreen("confirm"),
+    next: () => { renderRound2(); showScreen("round2"); },
     options: [
       { label: "đi uống bia nữa chứ", emoji: "🍻", value: "beer" },
       { label: "đi uống rụ đi", emoji: "🍷", value: "wine" },
@@ -148,30 +136,10 @@ const screens = {
 function showScreen(name) {
   Object.values(screens).forEach((el) => el.classList.add("hidden"));
   screens[name].classList.remove("hidden");
+  // Hai đứa ló đầu trên thẻ đang mở (màn mời đã có hình lớn).
+  if (name !== "invite") screens[name].querySelector(".card").prepend(document.getElementById("perch"));
   window.scrollTo(0, 0);
 }
-
-/* ---------- Floating hearts background ---------- */
-function spawnHearts() {
-  const bg = document.getElementById("heartsBg");
-  for (let i = 0; i < 18; i++) {
-    const wrap = document.createElement("div");
-    wrap.className = "floating-heart";
-    wrap.style.left = Math.random() * 100 + "%";
-    const duration = 8 + Math.random() * 10;
-    wrap.style.animationDuration = duration + "s";
-    wrap.style.animationDelay = -Math.random() * duration + "s";
-
-    const heart = document.createElement("span");
-    heart.className = "pixel-heart pixel-heart-sm";
-    const scale = 0.8 + Math.random() * 1.6;
-    heart.style.transform = `scale(${scale.toFixed(2)})`;
-    wrap.appendChild(heart);
-
-    bg.appendChild(wrap);
-  }
-}
-spawnHearts();
 
 /* ---------- Screen 1: Invitation ---------- */
 document.getElementById("btnYes").addEventListener("click", () => {
@@ -227,11 +195,10 @@ function shake(el) {
 
 function renderQuizStep() {
   const step = QUIZ[quizIndex];
-  document.getElementById("quizStep").textContent = quizIndex + 1;
-  document.getElementById("quizTotal").textContent = QUIZ.length;
+  document.getElementById("quizStep").textContent = step.step;
   document.getElementById("quizQuestion").textContent = step.question;
 
-  document.getElementById("btnQuizBack").classList.toggle("hidden", quizIndex === 0);
+  document.getElementById("btnQuizBack").classList.toggle("hidden", !step.back);
 
   const optionsEl = document.getElementById("quizOptions");
   optionsEl.innerHTML = "";
@@ -248,82 +215,47 @@ function renderQuizStep() {
     } else {
       btn.addEventListener("click", () => {
         answers[step.key] = opt.value;
-        save({ food: answers.food, vibe: answers.vibe, round2Answer: answers.round2 });
-        quizIndex++;
-        if (quizIndex < QUIZ.length) {
-          renderQuizStep();
-        } else {
-          renderRestaurants();
-          showScreen("restaurants");
-        }
+        save({ vibe: answers.vibe, round2Answer: answers.round2 });
+        step.next();
       });
     }
     optionsEl.appendChild(btn);
   });
 }
 
-document.getElementById("btnQuizBack").addEventListener("click", () => {
-  quizIndex--;
-  renderQuizStep();
-});
+document.getElementById("btnQuizBack").addEventListener("click", () => QUIZ[quizIndex].back());
 
-/* ---------- Màn "gợi ý 1 chỗ + xem thêm" dùng chung cho quán ăn & round 2 ---------- */
-function renderPickScreen({ items, wantedValue, featuredElId, showMoreBtnId, gridElId, onSelect }) {
-  const bestIndex = items.findIndex((it) => it.match.includes(wantedValue));
-  const featured = items[bestIndex >= 0 ? bestIndex : 0];
-
-  const featuredEl = document.getElementById(featuredElId);
-  featuredEl.innerHTML = `
-    <span class="badge-suggest">Gợi ý cho tụi mình 💗</span>
-    <img class="f-photo" src="${featured.photo}" alt="${featured.name}">
-    <span class="f-name">${featured.emoji} ${featured.name}</span>
-    <span class="f-tag">${featured.tag}</span>
-    <span class="f-cta">Chọn chỗ này 💕</span>
-  `;
-  featuredEl.onclick = () => onSelect(featured);
-
-  const showMoreBtn = document.getElementById(showMoreBtnId);
-  const grid = document.getElementById(gridElId);
-  grid.classList.add("hidden");
-  showMoreBtn.classList.remove("hidden");
-  showMoreBtn.onclick = () => {
-    grid.classList.remove("hidden");
-    showMoreBtn.classList.add("hidden");
-  };
-
-  grid.innerHTML = "";
-  // Chỗ đúng gu em chọn đứng trước, chỗ khác xếp sau.
-  const fits = (it) => (it.match.includes(wantedValue) ? 0 : 1);
-  [...items].sort((a, b) => fits(a) - fits(b)).forEach((it) => {
-    if (it === featured) return;
-    const card = document.createElement("button");
-    card.className = "restaurant-card";
+/* ---------- Danh sách quán có hình vuốt ngang, dùng chung cho quán ăn & chỗ đi tiếp ---------- */
+function renderPlaces(listId, items, onSelect, badge) {
+  const list = document.getElementById(listId);
+  list.innerHTML = "";
+  items.forEach((it, i) => {
+    const card = document.createElement("article");
+    card.className = "place";
     card.innerHTML = `
-      <img class="r-photo" src="${it.photo}" alt="${it.name}" loading="lazy">
-      <span class="r-name">${it.emoji} ${it.name}</span>
-      <span class="r-tag">${it.tag}</span>
-    `;
-    card.addEventListener("click", () => onSelect(it));
-    grid.appendChild(card);
+      ${badge && i === 0 ? `<span class="badge-suggest">${badge}</span>` : ""}
+      <div class="strip" ${it.photos.length > 1 ? `tabindex="0" role="group" aria-label="Hình ${it.name}"` : ""}>
+        ${it.photos.map((p, k) => `<img src="${p}" alt="${it.name}, hình ${k + 1}" ${i || k ? 'loading="lazy"' : ""}>`).join("")}
+      </div>
+      <div class="place-info">
+        <span><strong>${it.emoji} ${it.name}</strong><small>${it.tag}</small></span>
+        <button class="btn btn-primary" aria-label="Chọn ${it.name}">Chọn</button>
+      </div>`;
+    card.querySelector("button").addEventListener("click", () => onSelect(it));
+    list.appendChild(card);
   });
 }
 
 /* ---------- Screen 3: Chọn quán ăn ---------- */
 function renderRestaurants() {
-  renderPickScreen({
-    items: RESTAURANTS,
-    wantedValue: answers.food,
-    featuredElId: "featuredRestaurant",
-    showMoreBtnId: "btnShowMore",
-    gridElId: "restaurantGrid",
-    onSelect: selectRestaurant,
-  });
+  renderPlaces("restaurantList", RESTAURANTS, selectRestaurant);
 }
+document.getElementById("btnBackVibe").addEventListener("click", () => { quizIndex = 0; renderQuizStep(); showScreen("quiz"); });
 
 function selectRestaurant(r) {
   chosenRestaurant = r;
   save({ stage: "restaurant", restaurant: { name: r.name, tag: r.tag } });
-  document.getElementById("confirmPhoto").src = r.photo;
+  document.getElementById("confirmPhoto").src = r.photos[0];
   document.getElementById("confirmPhoto").alt = r.name;
   document.getElementById("confirmRestaurant").textContent = `${r.emoji} ${r.name}`;
   document.getElementById("confirmTag").textContent = r.tag;
@@ -335,25 +267,20 @@ document.getElementById("btnChangeRestaurant").addEventListener("click", () => s
 
 /* ---------- Screen 5: Chọn chỗ round 2 ---------- */
 document.getElementById("btnGoRound2").addEventListener("click", () => {
-  renderRound2();
-  showScreen("round2");
+  quizIndex = 1;
+  renderQuizStep();
+  showScreen("quiz");
 });
 
 function renderRound2() {
-  renderPickScreen({
-    items: ROUND2_PLACES,
-    wantedValue: answers.round2,
-    featuredElId: "featuredRound2",
-    showMoreBtnId: "btnShowMoreRound2",
-    gridElId: "round2Grid",
-    onSelect: selectRound2,
-  });
+  const fits = (p) => (p.match === answers.round2 ? 0 : 1);
+  renderPlaces("round2List", [...ROUND2_PLACES].sort((a, b) => fits(a) - fits(b)), selectRound2, "Đúng gu em nè 💗");
 }
 
 function fillTicket(id, label, p) {
   const el = document.getElementById(id);
   el.href = p.mapUrl;
-  el.innerHTML = `<img src="${p.photo}" alt=""><span><small>${label}</small><strong>${p.name}</strong><em>Xem đường đi 📍</em></span>`;
+  el.innerHTML = `<img src="${p.photos[0]}" alt=""><span><small>${label}</small><strong>${p.name}</strong><em>Xem đường đi 📍</em></span>`;
 }
 
 function selectRound2(place) {
@@ -372,7 +299,7 @@ document.getElementById("btnReplay").addEventListener("click", () => Film.noel(c
 
 /* ---------- Screen 6: Restart ---------- */
 document.getElementById("btnRestart").addEventListener("click", () => {
-  answers.food = answers.vibe = answers.round2 = undefined;
+  answers.vibe = answers.round2 = undefined;
   chosenRestaurant = null;
   newPlay();
   document.getElementById("btnBusy").style.transform = "";
@@ -382,4 +309,5 @@ document.getElementById("btnRestart").addEventListener("click", () => {
 
 newPlay();
 flush();
+Film.ambient();
 Film.intro();

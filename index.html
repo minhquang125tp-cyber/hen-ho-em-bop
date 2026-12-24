@@ -20,27 +20,16 @@
 <canvas id="filmCanvas" aria-hidden="true"></canvas>
 
 <div id="world">
-<div class="hearts-bg" id="heartsBg"></div>
+<canvas id="sceneBg" aria-hidden="true"></canvas>
 
 <main class="app">
 
   <!-- Screen 1: Invitation -->
   <section class="screen" id="screen-invite">
     <div class="card">
-      <div class="royal-duo">
-        <div class="royal-figure">
-          <div class="sprite-frame"><div class="sprite sprite-prince"></div></div>
-          <span class="royal-label">Hoàng tử</span>
-        </div>
-        <div class="heart-frame"><div class="pixel-heart pixel-heart-lg"></div></div>
-        <div class="royal-figure">
-          <div class="sprite-frame"><div class="sprite sprite-princess"></div></div>
-          <span class="royal-label">Công chúa</span>
-        </div>
-      </div>
-      <div class="emoji-big">💌</div>
+      <canvas id="photo" width="150" height="104" role="img" aria-label="Tranh pixel hai đứa đội mũ Noel"></canvas>
       <h1>Hiiiiii em,</h1>
-      <p class="lead">Finally it's weekendddd! Tối nay mình đi ăn nhaaa 🎉</p>
+      <p class="lead">Noel rồiiii! Tối nay mình đi ăn nhaaa 🎄</p>
       <div class="invite-actions">
         <button class="btn btn-primary" id="btnYes">Okieeee 😍</button>
         <button class="btn btn-ghost" id="btnBusy">Em bận rùi</button>
@@ -54,7 +43,7 @@
   <section class="screen hidden" id="screen-quiz">
     <div class="card">
       <div class="progress">
-        <span id="quizStep">1</span>/<span id="quizTotal">3</span>
+        <span id="quizStep">1</span>/3
       </div>
       <h2 id="quizQuestion">Câu hỏi</h2>
       <div class="options" id="quizOptions"></div>
@@ -65,14 +54,11 @@
   <!-- Screen 3: Choose restaurant -->
   <section class="screen hidden" id="screen-restaurants">
     <div class="card card-wide">
-      <div class="emoji-big">🍽️</div>
+      <div class="progress">2/3</div>
       <h2>Tối nay mình ăn ở đâu nè?</h2>
-      <p class="lead small">Anh nghĩ chỗ này hợp với tụi mình nè ✨</p>
-
-      <div class="featured-restaurant" id="featuredRestaurant"></div>
-
-      <button class="btn-link" id="btnShowMore">Xem quán khác</button>
-      <div class="restaurant-grid hidden" id="restaurantGrid"></div>
+      <p class="lead small">Vuốt ngang để xem thêm hình nha</p>
+      <div class="places" id="restaurantList"></div>
+      <button class="btn-link" id="btnBackVibe">Quay lại câu trước</button>
     </div>
   </section>
 
@@ -94,21 +80,14 @@
   <!-- Screen 5: Choose round 2 spot -->
   <section class="screen hidden" id="screen-round2">
     <div class="card card-wide">
-      <div class="emoji-big">🥂</div>
-      <h2>Ăn xong mình ghé đâu tiếp đây?</h2>
-      <p class="lead small">Chỗ này chắc hợp gu tụi mình nè ✨</p>
-
-      <div class="featured-restaurant" id="featuredRound2"></div>
-
-      <button class="btn-link" id="btnShowMoreRound2">Xem chỗ khác</button>
-      <div class="restaurant-grid hidden" id="round2Grid"></div>
+      <h2>Ăn xong mình ghé đâu tiếp đây? 🥂</h2>
+      <div class="places" id="round2List"></div>
     </div>
   </section>
 
   <!-- Screen 6: Final plan -->
   <section class="screen hidden" id="screen-final">
     <div class="card">
-      <div class="emoji-big pulse">🎉</div>
       <h1>Chốt kèo tối nay!</h1>
       <div class="ticket">
         <a class="ticket-row" id="finalRestaurant" target="_blank" rel="noopener"></a>
@@ -122,12 +101,7 @@
   </section>
 
 </main>
-
-<div class="equalizer" aria-hidden="true">
-  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-  <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
-</div>
+<canvas id="perch" width="150" height="52" aria-hidden="true"></canvas>
 
 </div>
 
