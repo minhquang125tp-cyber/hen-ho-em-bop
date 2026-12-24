@@ -9,9 +9,17 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script>
+  // Giấu app trong lúc intro chạy; nếu phim lỗi thì tự hiện app lại.
+  document.documentElement.classList.add("wait-intro");
+  addEventListener("error", () => { if (!window.introOn) document.documentElement.classList.remove("wait-intro"); }, true);
+</script>
 </head>
 <body>
 
+<canvas id="filmCanvas" aria-hidden="true"></canvas>
+
+<div id="world">
 <div class="hearts-bg" id="heartsBg"></div>
 
 <main class="app">
@@ -108,7 +116,8 @@
       </div>
       <p class="note">Anh sẽ qua đón công túa, hôm nay em xinh lắm 💖</p>
       <p class="save-status" id="saveStatus" role="status"></p>
-      <button class="btn btn-primary" id="btnRestart">Chọn lại từ đầu</button>
+      <button class="btn btn-primary" id="btnReplay">Xem lại phim 🎬</button>
+      <button class="btn-link" id="btnRestart">Chọn lại từ đầu</button>
     </div>
   </section>
 
@@ -120,6 +129,12 @@
   <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
 </div>
 
+</div>
+
+<p id="filmCaption" role="status" hidden></p>
+<button id="filmSkip" type="button">Bỏ qua</button>
+
+<script src="film.js"></script>
 <script src="script.js"></script>
 </body>
 </html>

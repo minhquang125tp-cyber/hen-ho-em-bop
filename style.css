@@ -830,6 +830,23 @@ h2 {
   50% { transform: scaleY(1); }
 }
 
+/* ---------- Phim pixel ---------- */
+#world { position: relative; z-index: 1; flex: 1; display: flex; flex-direction: column; }
+#filmCanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: none; z-index: 0; image-rendering: pixelated; background: var(--ink); }
+#filmSkip, #filmCaption { position: fixed; z-index: 5; font-family: var(--px-body); border: 3px solid var(--ink); box-shadow: 4px 4px 0 0 var(--ink); color: var(--ink); }
+#filmSkip { display: none; top: max(14px, env(safe-area-inset-top)); right: 14px; min-height: 44px; padding: 4px 16px; font-size: 21px; background: var(--white); cursor: pointer; }
+#filmCaption { left: 50%; transform: translateX(-50%); bottom: max(20px, 6vh); margin: 0; width: max-content; max-width: calc(100% - 32px); padding: 8px 16px; font-size: 25px; line-height: 1.15; text-align: center; background: var(--pink-1); }
+#filmCaption.top { bottom: auto; top: max(72px, 10vh); }
+.filming { overflow: hidden; }
+.filming #filmCanvas, .filming #filmSkip { display: block; }
+.wait-intro #world, .filming #world { visibility: hidden; }
+.filming #world.shown { visibility: visible; }
+.filming #world.towed {
+  position: fixed; inset: 0; height: 100%; overflow: hidden; transform-origin: 0 0; will-change: transform;
+  outline: 8px solid var(--ink);
+  background: linear-gradient(160deg, var(--pink-1) 0%, var(--pink-2) 55%, #ffd3e6 100%);
+}
+
 /* ---------- Tinh chỉnh giao diện ---------- */
 h1 { font-size: 40px; line-height: 1.1; color: var(--pink-5); }
 h2 { font-size: 32px; line-height: 1.1; color: var(--pink-5); }

@@ -359,10 +359,16 @@ function fillTicket(id, label, p) {
 function selectRound2(place) {
   fillTicket("finalRestaurant", "Ăn tối", chosenRestaurant);
   fillTicket("finalRound2", "Sau đó", place);
-  showScreen("final");
+  // Lưu trước rồi mới chiếu phim, để em ấy tắt giữa phim vẫn còn câu trả lời.
   save({ stage: "done", round2Place: { name: place.name, tag: place.tag } });
+  showScreen("final");
   showSaveStatus(false);
+  chosenPlace = place;
+  Film.noel(chosenRestaurant.name, place.name);
 }
+
+let chosenPlace = null;
+document.getElementById("btnReplay").addEventListener("click", () => Film.noel(chosenRestaurant.name, chosenPlace.name));
 
 /* ---------- Screen 6: Restart ---------- */
 document.getElementById("btnRestart").addEventListener("click", () => {
@@ -376,3 +382,4 @@ document.getElementById("btnRestart").addEventListener("click", () => {
 
 newPlay();
 flush();
+Film.intro();
